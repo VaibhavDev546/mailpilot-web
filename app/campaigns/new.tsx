@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Check } from 'lucide-react-native';
-import { Banner, Button, Card, Chip, ChipRow, DateField, EmptyState, Input, KeyValue, ListRow, Screen, SectionTitle } from '@/components/ui';
-import { colors, TEMPLATE_VARIABLES } from '@/constants';
+import { Banner, Button, Card, Checkbox, Chip, ChipRow, DateField, EmptyState, Input, KeyValue, ListRow, Screen, ScreenHeader, SectionTitle, columnStyle } from '@/components/ui';
+import { colors, fonts, TEMPLATE_VARIABLES } from '@/constants';
 import { useCampaign, useCreateCampaign, useDocuments, useLeads, useSettings, useTemplates } from '@/hooks/queries';
 import { useUi, WizardDraft } from '@/store/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/utils/drafts';
@@ -12,13 +11,8 @@ import { buildVars, render, unresolved } from '@/utils/template';
 
 const STEPS = ['Details', 'Message', 'Attachments', 'Preview', 'Delivery', 'Review'];
 
-function Check_({ on }: { on: boolean }) {
-  return (
-    <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: on ? colors.accent : colors.borderStrong, backgroundColor: on ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-      {on && <Check size={14} color="#fff" />}
-    </View>
-  );
-}
+const monoMeta = { color: colors.accentLight, fontFamily: fonts.mono, fontSize: 10.5, fontWeight: '600', letterSpacing: 0.9, textTransform: 'uppercase' } as const;
+const hint = { color: colors.faint, fontFamily: fonts.sans, fontSize: 12.5, lineHeight: 18, marginTop: 8 } as const;
 
 export default function NewCampaign() {
   const router = useRouter();
@@ -114,28 +108,34 @@ export default function NewCampaign() {
   const limit = settings.data?.dailySendLimit;
 
   return (
-    <Screen>
+    <Screen contentStyle={columnStyle}>
+      <ScreenHeader
+        eyebrow="Campaign wizard"
+        title="New campaign"
+        subtitle="Pick leads, write once, review every personalized copy before it goes out."
+      />
       {saved && !from && (
         <Banner tone="info" text="You have an unfinished campaign draft on this device." />
       )}
       {saved && !from && (
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
           <Button small title="Restore draft" onPress={() => { setDraft(saved); setSaved(null); }} />
           <Button small variant="secondary" title="Discard" onPress={() => { clearDraft('campaign').catch(() => {}); setSaved(null); }} />
         </View>
       )}
 
-      <Text style={{ color: colors.muted, fontSize: 13 }}>Step {step + 1} of {STEPS.length}: {STEPS[step]}</Text>
-      <View style={{ flexDirection: 'row', gap: 4, marginVertical: 10 }}>
-        {STEPS.map((_, i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? colors.accent : colors.cardAlt }} />)}
+      <View style={{ flexDirection: 'row', gap: 5, marginBottom: 18 }}>
+        {STEPS.map((label, i) => <View key={label} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? colors.accent : colors.border }} />)}
       </View>
+      <Text style={{ color: colors.accentLight, fontFamily: fonts.mono, fontSize: 10.5, fontWeight: '500', letterSpacing: 1.3, textTransform: 'uppercase' }}>Step {step + 1} of {STEPS.length}</Text>
+      <Text style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 24, fontWeight: '700', letterSpacing: -0.6, marginTop: 6, marginBottom: 16 }}>{STEPS[step]}</Text>
       {!!error && <Banner tone="error" text={error} />}
       {!!note && <Banner tone="success" text={note} />}
 
       {step === 0 && (
         <>
           <Input label="Campaign name" value={draft.name} onChangeText={(name) => setDraft({ name })} placeholder="e.g. Backend roles, October" />
-          <SectionTitle right={<Text style={{ color: colors.accentLight, fontSize: 13 }}>{draft.leadIds.length} selected</Text>}>Recipients</SectionTitle>
+          <SectionTitle right={<Text style={monoMeta}>{draft.leadIds.length} selected</Text>}>Recipients</SectionTitle>
           <Input value={search} onChangeText={setSearch} placeholder="Search leads" style={{ marginBottom: 0 }} />
           <View style={{ flexDirection: 'row', gap: 8, marginVertical: 10 }}>
             <Button small variant="secondary" title="Select shown" onPress={() => setDraft({ leadIds: [...new Set([...draft.leadIds, ...filtered.map((l) => l.id)])] })} />
@@ -146,7 +146,7 @@ export default function NewCampaign() {
           ) : (
             <Card>
               {filtered.map((l) => (
-                <ListRow key={l.id} title={l.recruiterName} subtitle={`${l.companyName} · ${l.status}`} onPress={() => setDraft({ leadIds: toggle(draft.leadIds, l.id) })} right={<Check_ on={draft.leadIds.includes(l.id)} />} />
+                <ListRow key={l.id} title={l.recruiterName} subtitle={`${l.companyName} · ${l.status}`} onPress={() => setDraft({ leadIds: toggle(draft.leadIds, l.id) })} right={<Checkbox checked={draft.leadIds.includes(l.id)} />} />
               ))}
             </Card>
           )}
@@ -155,18 +155,18 @@ export default function NewCampaign() {
 
       {step === 1 && (
         <>
-          <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>Template</Text>
+          <Text style={{ color: colors.muted, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Template</Text>
           <ChipRow>
             <Chip label="Write my own" active={!draft.templateId} onPress={() => applyTemplate(undefined)} />
             {(templates.data ?? []).map((t) => <Chip key={t.id} label={t.name} active={draft.templateId === t.id} onPress={() => applyTemplate(t.id)} />)}
           </ChipRow>
-          {(templates.data ?? []).length === 0 && !templates.isLoading && <Text style={{ color: colors.faint, fontSize: 12, marginTop: 6 }}>No templates yet. Create some under More → Templates.</Text>}
-          <View style={{ height: 14 }} />
+          {(templates.data ?? []).length === 0 && !templates.isLoading && <Text style={hint}>No templates yet. Create some under More → Templates.</Text>}
+          <View style={{ height: 16 }} />
           <Input label="Subject" value={draft.subject} onChangeText={(subject) => setDraft({ subject })} onFocus={() => setFocus('subject')} />
           <Input label="Message" value={draft.body} onChangeText={(body) => setDraft({ body })} onFocus={() => setFocus('body')} multiline style={{ minHeight: 200 }} />
-          <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>Insert variable into {focus}</Text>
+          <Text style={{ color: colors.muted, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Insert variable into {focus}</Text>
           <ChipRow>{TEMPLATE_VARIABLES.map((v) => <Chip key={v} label={`{{${v}}}`} onPress={() => insertVar(v)} />)}</ChipRow>
-          <Text style={{ color: colors.faint, fontSize: 12, marginTop: 8 }}>If you edit a saved template, the edited message is saved as a campaign-specific template.</Text>
+          <Text style={hint}>If you edit a saved template, the edited message is saved as a campaign-specific template.</Text>
         </>
       )}
 
@@ -177,11 +177,11 @@ export default function NewCampaign() {
           ) : (
             <Card>
               {docs.data!.map((d) => (
-                <ListRow key={d.id} title={d.name} subtitle={formatBytes(d.sizeBytes)} onPress={() => setDraft({ attachmentIds: toggle(draft.attachmentIds, d.id) })} right={<Check_ on={draft.attachmentIds.includes(d.id)} />} />
+                <ListRow key={d.id} title={d.name} subtitle={formatBytes(d.sizeBytes)} onPress={() => setDraft({ attachmentIds: toggle(draft.attachmentIds, d.id) })} right={<Checkbox checked={draft.attachmentIds.includes(d.id)} />} />
               ))}
             </Card>
           )}
-          <Text style={{ color: colors.faint, fontSize: 12 }}>Attachments are optional.</Text>
+          <Text style={hint}>Attachments are optional.</Text>
         </>
       )}
 
@@ -189,18 +189,19 @@ export default function NewCampaign() {
         <>
           {Object.keys(missing).length > 0 && <Banner text={`${Object.keys(missing).length} recipient(s) have empty values for some variables, shown as {{variable}}. Fill them in on the lead or in Settings, or edit the message.`} />}
           {selected.length > 1 && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <Button small variant="secondary" title="Previous" onPress={() => setIdx(Math.max(0, idx - 1))} disabled={idx === 0} />
-              <Text style={{ color: colors.muted }}>{idx + 1} of {selected.length}</Text>
+              <Text style={{ color: colors.muted, fontFamily: fonts.mono, fontSize: 11 }}>{idx + 1} of {selected.length}</Text>
               <Button small variant="secondary" title="Next" onPress={() => setIdx(Math.min(selected.length - 1, idx + 1))} disabled={idx >= selected.length - 1} />
             </View>
           )}
           {lead && (
-            <Card>
-              <Text style={{ color: colors.faint, fontSize: 12 }}>To: {lead.recruiterName} &lt;{lead.email}&gt;</Text>
-              <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600', marginVertical: 8 }}>{render(draft.subject, vars)}</Text>
-              <Text style={{ color: colors.text, fontSize: 14, lineHeight: 21 }}>{render(draft.body, vars)}</Text>
-              {draft.attachmentIds.length > 0 && <Text style={{ color: colors.muted, fontSize: 12, marginTop: 10 }}>{draft.attachmentIds.length} attachment(s)</Text>}
+            <Card style={{ padding: 20 }}>
+              <Text style={{ color: colors.faint, fontFamily: fonts.mono, fontSize: 10.5, letterSpacing: 0.8 }}>TO · {lead.recruiterName.toUpperCase()} &lt;{lead.email}&gt;</Text>
+              <Text style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 19, fontWeight: '600', letterSpacing: -0.3, marginTop: 12, marginBottom: 12 }}>{render(draft.subject, vars)}</Text>
+              <View style={{ height: 1, backgroundColor: colors.border, marginBottom: 14 }} />
+              <Text style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 14.5, lineHeight: 23 }}>{render(draft.body, vars)}</Text>
+              {draft.attachmentIds.length > 0 && <Text style={{ color: colors.muted, fontFamily: fonts.mono, fontSize: 10.5, letterSpacing: 0.8, marginTop: 16 }}>{draft.attachmentIds.length} ATTACHMENT(S)</Text>}
             </Card>
           )}
         </>
@@ -212,9 +213,9 @@ export default function NewCampaign() {
             <Chip label="Send now" active={draft.mode === 'now'} onPress={() => setDraft({ mode: 'now' })} />
             <Chip label="Schedule" active={draft.mode === 'schedule'} onPress={() => setDraft({ mode: 'schedule' })} />
           </ChipRow>
-          <View style={{ height: 14 }} />
+          <View style={{ height: 16 }} />
           {draft.mode === 'schedule' && <DateField label="Send at" withTime value={draft.scheduledAt} onChange={(scheduledAt) => setDraft({ scheduledAt })} />}
-          {draft.mode === 'now' && <Text style={{ color: colors.muted, fontSize: 13 }}>The backend sends this as soon as it can. Status stays Queued until it confirms delivery.</Text>}
+          {draft.mode === 'now' && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>The backend sends this as soon as it can. Status stays Queued until it confirms delivery.</Text>}
         </>
       )}
 
@@ -229,18 +230,16 @@ export default function NewCampaign() {
             <KeyValue k="Attachments" v={String(draft.attachmentIds.length)} />
             <KeyValue k="Delivery" v={draft.mode === 'now' ? 'Send now' : formatDateTime(draft.scheduledAt)} />
           </Card>
-          <Button title={draft.mode === 'now' ? 'Confirm and send' : 'Confirm and schedule'} onPress={submit} loading={create.isPending} />
-          <Text style={{ color: colors.faint, fontSize: 12, marginTop: 8 }}>Nothing is shown as sent until the API confirms it.</Text>
+          <Button title={draft.mode === 'now' ? 'Confirm and send' : 'Confirm and schedule'} onPress={submit} loading={create.isPending} style={{ alignSelf: 'flex-start', minWidth: 240 }} />
+          <Text style={hint}>Nothing is shown as sent until the API confirms it.</Text>
         </>
       )}
 
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 22, maxWidth: 460 }}>
         {step > 0 && <Button title="Back" variant="secondary" onPress={back} style={{ flex: 1 }} />}
         {step < STEPS.length - 1 && <Button title="Next" onPress={next} style={{ flex: 1 }} />}
       </View>
-      <Pressable onPress={saveForLater} style={{ alignSelf: 'center', marginTop: 16, padding: 8 }}>
-        <Text style={{ color: colors.accentLight, fontSize: 14 }}>Save draft on this device</Text>
-      </Pressable>
+      <Button title="Save draft on this device" variant="ghost" small onPress={saveForLater} style={{ alignSelf: 'center', marginTop: 10 }} />
     </Screen>
   );
 }

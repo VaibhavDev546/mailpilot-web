@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Check } from 'lucide-react-native';
-import { Badge, Banner, Button, Card, ErrorState, KeyValue, ListRow, Loading, Screen, SectionTitle } from '@/components/ui';
-import { colors } from '@/constants';
+import { Badge, Banner, Button, Card, Checkbox, ErrorState, KeyValue, ListRow, Loading, Screen, SectionTitle, columnStyle } from '@/components/ui';
+import { colors, fonts, sequenceStatusColor } from '@/constants';
 import { useDeleteSequence, useEnroll, useLeads, useSequence, useSequenceStatus, useTemplates } from '@/hooks/queries';
 import { cap, errMsg, formatDateTime } from '@/utils/format';
-
-const seqColor = { draft: '#64748b', active: '#10b981', paused: '#f59e0b', stopped: '#64748b' } as const;
 
 export default function SequenceDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,14 +50,14 @@ export default function SequenceDetail() {
   ]);
 
   return (
-    <Screen onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
+    <Screen onRefresh={() => q.refetch()} refreshing={q.isRefetching} contentStyle={columnStyle}>
       {!!msg && <Banner tone={msg.tone} text={msg.text} />}
-      <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-          <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', flex: 1 }}>{s.name}</Text>
-          <Badge label={cap(s.status)} color={seqColor[s.status]} />
+      <Card style={{ padding: 20 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+          <Text role="heading" aria-level={1} style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 24, fontWeight: '700', letterSpacing: -0.6, flex: 1, lineHeight: 28 }}>{s.name}</Text>
+          <Badge label={cap(s.status)} color={sequenceStatusColor[s.status]} />
         </View>
-        <View style={{ marginTop: 10 }}>
+        <View style={{ marginTop: 14, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
           <KeyValue k="Next step" v={s.nextRunAt ? formatDateTime(s.nextRunAt) : 'Scheduled by the backend'} />
           <KeyValue k="Stop on reply" v={s.stopOnReply ? 'Yes' : 'No'} />
           <KeyValue k="Stop on closed lead" v="Yes" />
@@ -75,30 +72,41 @@ export default function SequenceDetail() {
 
       <SectionTitle>Steps</SectionTitle>
       <Card>
-        {s.steps.map((st, i) => (
-          <ListRow key={st.id} title={`${i + 1}. ${tplName(st.templateId)}`} subtitle={i === 0 ? `After ${st.delayDays} day(s) from enrollment` : `After ${st.delayDays} day(s) from previous step`} />
+        {s.steps.map((step, i) => (
+          <ListRow
+            key={step.id}
+            title={tplName(step.templateId)}
+            subtitle={i === 0 ? `After ${step.delayDays} day(s) from enrollment` : `After ${step.delayDays} day(s) from previous step`}
+            right={
+              <View style={{ width: 26, height: 26, borderRadius: 7, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: colors.ink, fontFamily: fonts.mono, fontSize: 11, fontWeight: '600' }}>{i + 1}</Text>
+              </View>
+            }
+          />
         ))}
       </Card>
 
-      <SectionTitle right={<Text style={{ color: colors.accentLight, fontSize: 13 }}>{picked.length} selected to add</Text>}>Enrolled leads</SectionTitle>
+      <SectionTitle right={<Text style={{ color: colors.accentLight, fontFamily: fonts.mono, fontSize: 10.5, fontWeight: '600', letterSpacing: 0.9, textTransform: 'uppercase' }}>{picked.length} selected to add</Text>}>Enrolled leads</SectionTitle>
       <Card>
-        {(leads.data ?? []).length === 0 ? <Text style={{ color: colors.muted, fontSize: 13 }}>No leads available to enroll.</Text> : leads.data!.map((l) => {
+        {(leads.data ?? []).length === 0 ? <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, paddingVertical: 6 }}>No leads available to enroll.</Text> : leads.data!.map((l) => {
           const enrollment = s.enrollments?.find((item) => item.leadId === l.id);
           const on = picked.includes(l.id);
           return (
             <ListRow key={l.id} title={l.recruiterName} subtitle={enrollment ? `Already enrolled · ${enrollment.status}` : `${l.companyName} · ${l.status}`}
               onPress={() => !enrollment && setPicked(on ? picked.filter((x) => x !== l.id) : [...picked, l.id])}
               right={enrollment
-                ? <Text style={{ color: colors.muted, fontSize: 12 }}>{enrollment.nextRunAt ? formatDateTime(enrollment.nextRunAt) : cap(enrollment.status)}</Text>
-                : <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: on ? colors.accent : colors.borderStrong, backgroundColor: on ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Check size={14} color="#fff" />}</View>} />
+                ? <Text style={{ color: colors.muted, fontFamily: fonts.mono, fontSize: 10.5 }}>{enrollment.nextRunAt ? formatDateTime(enrollment.nextRunAt) : cap(enrollment.status)}</Text>
+                : <Checkbox checked={on} />} />
           );
         })}
       </Card>
-      <Button small title="Enroll selected leads" onPress={saveEnroll} disabled={!dirty} loading={enroll.isPending} />
+      <View style={{ flexDirection: 'row' }}>
+        <Button small title="Enroll selected leads" onPress={saveEnroll} disabled={!dirty} loading={enroll.isPending} />
+      </View>
 
       <SectionTitle>Enrollment status</SectionTitle>
       <Card>
-        {(s.enrollments ?? []).length === 0 ? <Text style={{ color: colors.muted, fontSize: 13 }}>No leads are enrolled.</Text> : (s.enrollments ?? []).map((enrollment) => (
+        {(s.enrollments ?? []).length === 0 ? <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, paddingVertical: 6 }}>No leads are enrolled.</Text> : (s.enrollments ?? []).map((enrollment) => (
           <ListRow key={enrollment.id} title={leadName(enrollment.leadId)} subtitle={`${cap(enrollment.status)}${enrollment.nextRunAt ? ` · Next run ${formatDateTime(enrollment.nextRunAt)}` : ''}`} />
         ))}
       </Card>

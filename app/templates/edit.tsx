@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Banner, Button, Card, Chip, ChipRow, ErrorState, FormInput, Loading, Screen, SectionTitle } from '@/components/ui';
-import { colors, TEMPLATE_VARIABLES } from '@/constants';
+import { Banner, Button, Card, Chip, ChipRow, ErrorState, FormInput, Loading, Screen, ScreenHeader, SectionTitle, columnStyle } from '@/components/ui';
+import { colors, fonts, TEMPLATE_VARIABLES } from '@/constants';
 import { useCreateTemplate, useLeads, useSettings, useTemplates, useUpdateTemplate } from '@/hooks/queries';
 import { errMsg } from '@/utils/format';
 import { buildVars, render, unresolved } from '@/utils/template';
@@ -49,33 +49,41 @@ export default function TemplateEdit() {
   const gaps = lead ? [...new Set([...unresolved(subject, vars), ...unresolved(body, vars)])] : [];
 
   return (
-    <Screen>
+    <Screen contentStyle={columnStyle}>
       <Stack.Screen options={{ title: id ? 'Edit template' : 'New template' }} />
+      <ScreenHeader
+        eyebrow="Library"
+        title={id ? 'Edit template' : 'New template'}
+        subtitle="Write once with {{variables}}; MailPilot fills them in for each lead."
+      />
       {!!err && <Banner tone="error" text={err} />}
-      <FormInput control={control} name="name" label="Template name" error={errors.name?.message} />
-      <FormInput control={control} name="subject" label="Subject" error={errors.subject?.message} onFocus={() => setFocus('subject')} />
-      <FormInput control={control} name="body" label="Message" error={errors.body?.message} multiline style={{ minHeight: 200 }} onFocus={() => setFocus('body')} />
-      <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>Insert variable into {focus}</Text>
-      <ChipRow>{TEMPLATE_VARIABLES.map((v) => <Chip key={v} label={`{{${v}}}`} onPress={() => insert(v)} />)}</ChipRow>
+      <Card>
+        <FormInput control={control} name="name" label="Template name" error={errors.name?.message} />
+        <FormInput control={control} name="subject" label="Subject" error={errors.subject?.message} onFocus={() => setFocus('subject')} />
+        <FormInput control={control} name="body" label="Message" error={errors.body?.message} multiline style={{ minHeight: 200, marginBottom: 16 }} onFocus={() => setFocus('body')} />
+        <Text style={{ color: colors.muted, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Insert variable into {focus}</Text>
+        <ChipRow>{TEMPLATE_VARIABLES.map((v) => <Chip key={v} label={`{{${v}}}`} onPress={() => insert(v)} />)}</ChipRow>
+      </Card>
 
       <SectionTitle>Preview</SectionTitle>
       {(leads.data ?? []).length === 0 ? (
-        <Text style={{ color: colors.faint, fontSize: 12, marginBottom: 10 }}>Add a lead to preview this template personalized for them.</Text>
+        <Text style={{ color: colors.faint, fontFamily: fonts.sans, fontSize: 12.5, marginBottom: 10 }}>Add a lead to preview this template personalized for them.</Text>
       ) : (
         <>
           <ChipRow>
             <Chip label="No lead" active={!previewLead} onPress={() => setPreviewLead(undefined)} />
             {leads.data!.map((l) => <Chip key={l.id} label={l.recruiterName} active={previewLead === l.id} onPress={() => setPreviewLead(l.id)} />)}
           </ChipRow>
-          <Text />
+          <View style={{ height: 14 }} />
         </>
       )}
       {gaps.length > 0 && <Banner text={`No value for: ${gaps.map((g) => `{{${g}}}`).join(', ')}. Fill these on the lead or in Settings.`} />}
-      <Card>
-        <Text style={{ color: colors.text, fontWeight: '600', marginBottom: 8 }}>{render(subject, vars) || '—'}</Text>
-        <Text style={{ color: colors.text, lineHeight: 21 }}>{render(body, vars) || '—'}</Text>
+      <Card style={{ padding: 20 }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.sans, fontWeight: '600', fontSize: 16.5, letterSpacing: -0.2, marginBottom: 10 }}>{render(subject, vars) || '—'}</Text>
+        <View style={{ height: 1, backgroundColor: colors.border, marginBottom: 12 }} />
+        <Text style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 14.5, lineHeight: 23 }}>{render(body, vars) || '—'}</Text>
       </Card>
-      <Button title="Save template" onPress={save} loading={isSubmitting || create.isPending || update.isPending} />
+      <Button title="Save template" onPress={save} loading={isSubmitting || create.isPending || update.isPending} style={{ alignSelf: 'flex-start', minWidth: 220 }} />
     </Screen>
   );
 }

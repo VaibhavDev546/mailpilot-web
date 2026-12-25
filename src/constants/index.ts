@@ -1,47 +1,66 @@
-import type { CampaignStatus, LeadStatus } from '@/types';
+import type { CampaignStatus, LeadStatus, SequenceStatus } from '@/types';
+
+export const fonts = {
+  sans: "'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+};
 
 export const colors = {
-  bg: '#020617',
-  card: '#0f172a',
-  cardAlt: '#1e293b',
-  border: '#1e293b',
-  borderStrong: '#334155',
-  text: '#f1f5f9',
-  muted: '#94a3b8',
-  faint: '#64748b',
-  accent: '#6366f1',
-  accentLight: '#a5b4fc',
-  accentBg: '#1e1b4b',
-  success: '#10b981',
-  successBg: '#052e2b',
-  warning: '#f59e0b',
-  warningBg: '#3a2606',
-  error: '#f43f5e',
-  errorBg: '#3b0a17',
+  bg: '#F4F1E9',
+  paper: '#F4F1E9',
+  card: '#FFFDF8',
+  cardAlt: '#EAE5D9',
+  border: '#E2DCCF',
+  borderStrong: '#CEC6B5',
+  text: '#141C2E',
+  ink: '#141C2E',
+  inkSoft: '#24304A',
+  onInk: '#F4F1E9',
+  onInkMuted: '#A9B0C0',
+  muted: '#5C6373',
+  faint: '#7C8290',
+  accent: '#D7362B',
+  accentLight: '#B32A20',
+  accentBg: '#FBE8E5',
+  blue: '#1F4E8C',
+  blueBg: '#E8EEF7',
+  success: '#1E7A52',
+  successBg: '#E4F2EB',
+  warning: '#A96500',
+  warningBg: '#FBF0D9',
+  error: '#C0282F',
+  errorBg: '#FBE7E6',
 };
 
 export const LEAD_STATUSES: LeadStatus[] = ['New', 'Contacted', 'Replied', 'Interview', 'Rejected', 'Hired', 'Archived'];
 export const CLOSED_STATUSES: LeadStatus[] = ['Rejected', 'Hired', 'Archived'];
 
 export const leadStatusColor: Record<LeadStatus, string> = {
-  New: '#6366f1',
-  Contacted: '#38bdf8',
-  Replied: '#10b981',
-  Interview: '#a78bfa',
-  Rejected: '#f43f5e',
-  Hired: '#22c55e',
-  Archived: '#64748b',
+  New: '#1F4E8C',
+  Contacted: '#0E7490',
+  Replied: '#1E7A52',
+  Interview: '#6D3FA0',
+  Rejected: '#C0282F',
+  Hired: '#8A5A00',
+  Archived: '#6F7585',
 };
 
 export const campaignStatusColor: Record<CampaignStatus, string> = {
-  draft: '#64748b',
-  scheduled: '#38bdf8',
-  queued: '#f59e0b',
-  sending: '#6366f1',
-  completed: '#10b981',
-  paused: '#f59e0b',
-  cancelled: '#64748b',
-  failed: '#f43f5e',
+  draft: '#6F7585',
+  scheduled: '#1F4E8C',
+  queued: '#A96500',
+  sending: '#D7362B',
+  completed: '#1E7A52',
+  paused: '#A96500',
+  cancelled: '#6F7585',
+  failed: '#C0282F',
+};
+
+export const sequenceStatusColor: Record<SequenceStatus, string> = {
+  draft: '#6F7585',
+  active: '#1E7A52',
+  paused: '#A96500',
+  stopped: '#6F7585',
 };
 
 export const TEMPLATE_VARIABLES = ['name', 'firstName', 'email', 'companyName', 'companyWebsite', 'jobTitle', 'jobUrl', 'linkedInUrl', 'senderName'] as const;

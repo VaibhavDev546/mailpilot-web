@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Badge, Banner, Button, Card, ErrorState, KeyValue, ListRow, Loading, Screen, SectionTitle } from '@/components/ui';
-import { campaignStatusColor, colors } from '@/constants';
+import { Copy } from 'lucide-react-native';
+import { Badge, Banner, Button, Card, ErrorState, KeyValue, ListRow, Loading, Screen, SectionTitle, StatCard, columnStyle } from '@/components/ui';
+import { campaignStatusColor, colors, fonts } from '@/constants';
 import { useCampaign, useCampaignAction, useLeads, useMessages } from '@/hooks/queries';
 import type { RecipientStatus } from '@/types';
 import { cap, errMsg, formatDate, formatDateTime } from '@/utils/format';
 
 const recColor: Record<RecipientStatus, string> = {
   pending: colors.faint, sending: colors.accent, sent: colors.success, bounced: colors.warning,
-  replied: colors.accentLight, failed: colors.error, skipped: colors.muted, cancelled: colors.muted,
+  replied: colors.blue, failed: colors.error, skipped: colors.muted, cancelled: colors.muted,
 };
 
 export default function CampaignDetail() {
@@ -38,29 +39,34 @@ export default function CampaignDetail() {
   ]);
 
   return (
-    <Screen onRefresh={() => { q.refetch(); msgs.refetch(); }} refreshing={q.isRefetching}>
+    <Screen onRefresh={() => { q.refetch(); msgs.refetch(); }} refreshing={q.isRefetching} contentStyle={columnStyle}>
       {!!err && <Banner tone="error" text={err} />}
       {c.status === 'queued' && <Banner text="Queued. No email is marked as sent until the backend confirms it." />}
       {c.status === 'scheduled' && <Banner tone="info" text="Scheduled. The backend sends it at the chosen time." />}
-      <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-          <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', flex: 1 }}>{c.name}</Text>
+      <Card style={{ padding: 20 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+          <Text role="heading" aria-level={1} style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 24, fontWeight: '700', letterSpacing: -0.6, flex: 1, lineHeight: 28 }}>{c.name}</Text>
           <Badge label={cap(c.status)} color={campaignStatusColor[c.status]} />
         </View>
-        <View style={{ marginTop: 10 }}>
+        <View style={{ marginTop: 14, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
           <KeyValue k="Created" v={formatDate(c.createdAt)} />
           <KeyValue k="Scheduled" v={c.scheduledAt ? formatDateTime(c.scheduledAt) : 'Send as soon as possible'} />
           <KeyValue k="Recipients" v={String(c.recipientCount ?? c.recipients.length)} />
-          <KeyValue k="Sent / bounced / replied" v={`${c.stats.sent} / ${c.stats.bounced} / ${c.stats.replied}`} />
           <KeyValue k="Subject" v={c.subject} />
         </View>
+      </Card>
+
+      <Card style={{ flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 14, paddingHorizontal: 0 }}>
+        <StatCard first label="Sent" value={c.stats.sent} color={colors.success} />
+        <StatCard label="Bounced" value={c.stats.bounced} color={colors.warning} />
+        <StatCard label="Replied" value={c.stats.replied} color={colors.blue} />
       </Card>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {canPause && <Button small variant="secondary" title="Pause" onPress={() => run('pause')} loading={act.isPending} />}
         {c.status === 'paused' && <Button small title="Resume" onPress={() => run('resume')} loading={act.isPending} />}
         {canCancel && <Button small variant="danger" title="Cancel" onPress={cancel} disabled={act.isPending} />}
-        <Button small variant="secondary" title="Duplicate" onPress={() => router.push(`/campaigns/new?from=${c.id}`)} />
+        <Button small variant="secondary" title="Duplicate" icon={<Copy size={14} color={colors.ink} />} onPress={() => router.push(`/campaigns/new?from=${c.id}`)} />
       </View>
 
       <SectionTitle>Recipients</SectionTitle>
@@ -72,7 +78,7 @@ export default function CampaignDetail() {
 
       <SectionTitle>Email history</SectionTitle>
       <Card>
-        {history.length === 0 ? <Text style={{ color: colors.muted, fontSize: 13 }}>No emails recorded for this campaign yet.</Text> : history.map((m) => (
+        {history.length === 0 ? <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, paddingVertical: 6 }}>No emails recorded for this campaign yet.</Text> : history.map((m) => (
           <ListRow key={m.id} title={m.subject || '(no subject)'} subtitle={`${m.toEmail} · ${m.status} · ${formatDateTime(m.createdAt)}`} />
         ))}
       </Card>

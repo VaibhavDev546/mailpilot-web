@@ -3,8 +3,8 @@ import { Pressable, Switch, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react-native';
 import { z } from 'zod';
-import { Banner, Button, Card, Chip, ChipRow, ErrorState, Input, Loading, Screen, SectionTitle } from '@/components/ui';
-import { colors } from '@/constants';
+import { Banner, Button, Card, Chip, ChipRow, ErrorState, Input, Loading, Screen, ScreenHeader, SectionTitle, columnStyle } from '@/components/ui';
+import { colors, fonts } from '@/constants';
 import { useCreateSequence, useSequence, useTemplates, useUpdateSequence } from '@/hooks/queries';
 import { errMsg } from '@/utils/format';
 
@@ -60,8 +60,13 @@ export default function SequenceEdit() {
   };
 
   return (
-    <Screen>
+    <Screen contentStyle={columnStyle}>
       <Stack.Screen options={{ title: id ? 'Edit sequence' : 'New sequence' }} />
+      <ScreenHeader
+        eyebrow="Automation"
+        title={id ? 'Edit sequence' : 'New sequence'}
+        subtitle="Chain templates with day delays; the backend runs each step for enrolled leads."
+      />
       {!!error && <Banner tone="error" text={error} />}
       <Input label="Sequence name" value={name} onChangeText={setName} placeholder="e.g. Standard enquiry" />
       <SectionTitle>Steps</SectionTitle>
@@ -71,32 +76,34 @@ export default function SequenceEdit() {
       {steps.map((s, i) => (
         <Card key={s.id}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <Text style={{ color: colors.text, fontWeight: '600' }}>Step {i + 1}</Text>
-            <View style={{ flexDirection: 'row', gap: 4 }}>
-              <Pressable onPress={() => move(i, -1)} disabled={i === 0} style={{ padding: 8, opacity: i === 0 ? 0.3 : 1 }}><ArrowUp size={18} color={colors.text} /></Pressable>
-              <Pressable onPress={() => move(i, 1)} disabled={i === steps.length - 1} style={{ padding: 8, opacity: i === steps.length - 1 ? 0.3 : 1 }}><ArrowDown size={18} color={colors.text} /></Pressable>
-              <Pressable onPress={() => setSteps(steps.filter((_, k) => k !== i))} disabled={steps.length === 1} style={{ padding: 8, opacity: steps.length === 1 ? 0.3 : 1 }}><Trash2 size={18} color={colors.error} /></Pressable>
+            <Text style={{ color: colors.text, fontFamily: fonts.sans, fontWeight: '600', fontSize: 15.5, letterSpacing: -0.2 }}>Step {i + 1}</Text>
+            <View style={{ flexDirection: 'row', gap: 2 }}>
+              <Pressable onPress={() => move(i, -1)} disabled={i === 0} accessibilityLabel={`Move step ${i + 1} up`} style={{ padding: 8, opacity: i === 0 ? 0.3 : 1 }}><ArrowUp size={17} color={colors.ink} /></Pressable>
+              <Pressable onPress={() => move(i, 1)} disabled={i === steps.length - 1} accessibilityLabel={`Move step ${i + 1} down`} style={{ padding: 8, opacity: i === steps.length - 1 ? 0.3 : 1 }}><ArrowDown size={17} color={colors.ink} /></Pressable>
+              <Pressable onPress={() => setSteps(steps.filter((_, k) => k !== i))} disabled={steps.length === 1} accessibilityLabel={`Remove step ${i + 1}`} style={{ padding: 8, opacity: steps.length === 1 ? 0.3 : 1 }}><Trash2 size={17} color={colors.error} /></Pressable>
             </View>
           </View>
-          <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>Template</Text>
+          <Text style={{ color: colors.muted, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Template</Text>
           <ChipRow>
             {(templates.data ?? []).map((t) => <Chip key={t.id} label={t.name} active={s.templateId === t.id} onPress={() => patchStep(i, { templateId: t.id })} />)}
           </ChipRow>
-          <View style={{ height: 12 }} />
+          <View style={{ height: 14 }} />
           <Input label={i === 0 ? 'Send after (days from enrollment)' : 'Send after (days since previous step)'} value={s.delay} onChangeText={(delay) => patchStep(i, { delay: delay.replace(/[^0-9]/g, '') })} keyboardType="number-pad" style={{ marginBottom: 0 }} />
         </Card>
       ))}
-      <Button small variant="secondary" title="Add step" onPress={() => setSteps([...steps, newStep()])} />
+      <View style={{ flexDirection: 'row' }}>
+        <Button small variant="secondary" title="Add step" onPress={() => setSteps([...steps, newStep()])} />
+      </View>
 
       <SectionTitle>Stop rules</SectionTitle>
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <Text style={{ color: colors.text, flex: 1, paddingRight: 12 }}>Stop when a reply is received</Text>
-          <Switch value={stopOnReply} onValueChange={setStopOnReply} trackColor={{ true: colors.accent, false: colors.cardAlt }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+          <Text style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 14.5, flex: 1, paddingRight: 12 }}>Stop when a reply is received</Text>
+          <Switch value={stopOnReply} onValueChange={setStopOnReply} trackColor={{ true: colors.accent, false: colors.borderStrong }} thumbColor={colors.card} activeThumbColor={colors.card} />
         </View>
-        <Text style={{ color: colors.muted, fontSize: 13 }}>Sequences automatically stop for leads marked Rejected, Hired or Archived.</Text>
+        <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13, lineHeight: 19 }}>Sequences automatically stop for leads marked Rejected, Hired or Archived.</Text>
       </Card>
-      <Button title="Save sequence" onPress={save} loading={create.isPending || update.isPending} />
+      <Button title="Save sequence" onPress={save} loading={create.isPending || update.isPending} style={{ alignSelf: 'flex-start', minWidth: 220 }} />
     </Screen>
   );
 }

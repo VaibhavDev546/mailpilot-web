@@ -1,11 +1,11 @@
 import React, { useMemo } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowUpDown, Search } from 'lucide-react-native';
-import { Chip, ChipRow, EmptyState, ErrorState, Fab, Loading, ScreenHeader, st } from '@/components/ui';
+import { Chip, ChipRow, EmptyState, ErrorState, Fab, IconButton, Loading, ScreenHeader, st } from '@/components/ui';
 import { LeadCard } from '@/components/LeadCard';
-import { colors, LEAD_STATUSES } from '@/constants';
+import { colors, fonts, LEAD_STATUSES, leadStatusColor } from '@/constants';
 import { useLeads } from '@/hooks/queries';
 import { useUi } from '@/store/ui';
 import { errMsg } from '@/utils/format';
@@ -25,22 +25,29 @@ export default function LeadsTab() {
   return (
     <SafeAreaView style={st.screen} edges={['top', 'left', 'right']}>
       <ScreenHeader
+        eyebrow="Pipeline"
         title="Leads"
-        subtitle={q.data ? `${q.data.length} total` : undefined}
+        subtitle={q.data ? `${q.data.length} contact${q.data.length === 1 ? '' : 's'} in your book` : 'Recruiters and hiring contacts'}
         right={
-          <Pressable onPress={() => router.push('/leads/import')} style={{ padding: 8 }} accessibilityLabel="Import or export">
-            <ArrowUpDown color={colors.text} size={22} />
-          </Pressable>
+          <IconButton onPress={() => router.push('/leads/import')} label="Import or export leads">
+            <ArrowUpDown color={colors.ink} size={18} />
+          </IconButton>
         }
       />
-      <View style={{ paddingHorizontal: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 12, marginBottom: 10 }}>
-          <Search size={18} color={colors.faint} />
-          <TextInput value={leadSearch} onChangeText={setLeadSearch} placeholder="Search name, company, email" placeholderTextColor={colors.faint} style={{ flex: 1, color: colors.text, paddingVertical: 10, paddingHorizontal: 8, fontSize: 15 }} />
+      <View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 13, marginBottom: 12 }}>
+          <Search size={17} color={colors.faint} />
+          <TextInput
+            value={leadSearch}
+            onChangeText={setLeadSearch}
+            placeholder="Search name, company, email"
+            placeholderTextColor={colors.faint}
+            style={{ flex: 1, color: colors.text, paddingVertical: 11, paddingHorizontal: 2, fontSize: 15, fontFamily: fonts.sans }}
+          />
         </View>
         <ChipRow>
           {(['All', ...LEAD_STATUSES] as const).map((s) => (
-            <Chip key={s} label={s} active={leadStatus === s} onPress={() => setLeadStatus(s)} />
+            <Chip key={s} label={s} color={s === 'All' ? undefined : leadStatusColor[s]} active={leadStatus === s} onPress={() => setLeadStatus(s)} />
           ))}
         </ChipRow>
       </View>
@@ -51,8 +58,8 @@ export default function LeadsTab() {
         <ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} />
       ) : (
         <FlatList
-          style={{ marginTop: 12 }}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 90, flexGrow: 1 }}
+          style={{ marginTop: 8 }}
+          contentContainerStyle={{ paddingBottom: 110, paddingTop: 8, flexGrow: 1 }}
           data={data}
           keyExtractor={(l) => l.id}
           renderItem={({ item }) => <LeadCard lead={item} onPress={() => router.push(`/leads/${item.id}`)} />}
@@ -67,7 +74,7 @@ export default function LeadsTab() {
           }
         />
       )}
-      <Fab label="Add lead" onPress={() => router.push('/leads/edit')} />
+      {(q.data ?? []).length > 0 && <Fab label="Add lead" onPress={() => router.push('/leads/edit')} />}
     </SafeAreaView>
   );
 }

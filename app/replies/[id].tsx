@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Banner, Button, Card, Chip, ChipRow, DateField, ErrorState, KeyValue, Loading, Screen, SectionTitle } from '@/components/ui';
-import { colors, leadStatusColor, LEAD_STATUSES } from '@/constants';
+import { Banner, Button, Card, Chip, ChipRow, DateField, ErrorState, KeyValue, Loading, Screen, SectionTitle, columnStyle } from '@/components/ui';
+import { colors, fonts, leadStatusColor, LEAD_STATUSES } from '@/constants';
 import { reminderMessage, useLeads, useMarkRead, useMessageThread, useMessages, useSetFollowUp, useUpdateLead } from '@/hooks/queries';
 import { errMsg, formatDateTime } from '@/utils/format';
 
@@ -44,24 +44,26 @@ export default function ReplyDetail() {
   };
 
   return (
-    <Screen>
+    <Screen contentStyle={columnStyle}>
       {!!msg && <Banner tone={msg.tone} text={msg.text} />}
-      <Card>
-        <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>{m.subject || '(no subject)'}</Text>
-        <View style={{ marginTop: 8 }}>
+      <Card style={{ padding: 20 }}>
+        <Text role="heading" aria-level={1} style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 21, fontWeight: '700', letterSpacing: -0.5, lineHeight: 26 }}>{m.subject || '(no subject)'}</Text>
+        <View style={{ marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
           <KeyValue k="From" v={m.fromEmail} />
           <KeyValue k="Date" v={formatDateTime(m.createdAt)} />
           <KeyValue k="Lead" v={lead ? `${lead.recruiterName}, ${lead.companyName}` : '—'} />
         </View>
-        {!m.read && <Button small variant="secondary" title="Mark as read" onPress={() => markRead.mutate(m.id)} loading={markRead.isPending} style={{ marginTop: 8 }} />}
+        {!m.read && <View style={{ flexDirection: 'row', marginTop: 12 }}><Button small variant="secondary" title="Mark as read" onPress={() => markRead.mutate(m.id)} loading={markRead.isPending} /></View>}
       </Card>
 
       <SectionTitle>Conversation</SectionTitle>
       {threadQuery.isError && <ErrorState message={errMsg(threadQuery.error)} onRetry={() => threadQuery.refetch()} />}
       {threadQuery.isLoading ? <Loading /> : thread.map((x) => (
-        <Card key={x.id} style={x.direction === 'outbound' ? { borderColor: colors.accent + '66' } : undefined}>
-          <Text style={{ color: colors.faint, fontSize: 12, marginBottom: 6 }}>{x.direction === 'inbound' ? 'Received' : 'Sent'} · {formatDateTime(x.createdAt)}</Text>
-          <Text style={{ color: x.body ? colors.text : colors.muted, lineHeight: 21 }} selectable>{x.body || 'Message content is not available in the backend record.'}</Text>
+        <Card key={x.id} style={[{ padding: 18 }, x.direction === 'outbound' && { backgroundColor: colors.blueBg, borderColor: colors.blue + '33' }]}>
+          <Text style={{ color: x.direction === 'outbound' ? colors.blue : colors.faint, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 9 }}>
+            {x.direction === 'inbound' ? 'Received' : 'Sent'} · {formatDateTime(x.createdAt)}
+          </Text>
+          <Text style={{ color: x.body ? colors.text : colors.muted, fontFamily: fonts.sans, fontSize: 14.5, lineHeight: 23 }} selectable>{x.body || 'Message content is not available in the backend record.'}</Text>
         </Card>
       ))}
 
@@ -72,9 +74,13 @@ export default function ReplyDetail() {
           <SectionTitle>Follow-up reminder</SectionTitle>
           <Card>
             <DateField label="Follow-up date" value={fu} onChange={setFu} />
-            <Button title="Create reminder" onPress={saveFollow} disabled={!fu} loading={follow.isPending} />
+            <View style={{ flexDirection: 'row' }}>
+              <Button title="Create reminder" onPress={saveFollow} disabled={!fu} loading={follow.isPending} />
+            </View>
           </Card>
-          <Button variant="secondary" title="Open lead" onPress={() => router.push(`/leads/${lead.id}`)} />
+          <View style={{ flexDirection: 'row' }}>
+            <Button variant="secondary" title="Open lead" onPress={() => router.push(`/leads/${lead.id}`)} />
+          </View>
         </>
       ) : (
         <Banner tone="info" text="This message is not linked to a lead, so status and reminders are unavailable." />

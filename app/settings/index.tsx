@@ -3,8 +3,8 @@ import { Linking, Switch, Text, View } from 'react-native';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Banner, Button, Card, FormInput, Input, KeyValue, Loading, MockBanner, Screen, SectionTitle } from '@/components/ui';
-import { API_URL, colors, DATA_SOURCE } from '@/constants';
+import { Banner, Button, Card, FormInput, Input, KeyValue, Loading, MockBanner, Screen, ScreenHeader, SectionTitle, columnStyle, useWide } from '@/components/ui';
+import { API_URL, colors, DATA_SOURCE, fonts } from '@/constants';
 import { useConnectGmail, useDisconnectGmail, useHealth, useSettings, useUpdateSettings } from '@/hooks/queries';
 import { tokenStore } from '@/services';
 import { errMsg } from '@/utils/format';
@@ -23,6 +23,7 @@ const schema = z.object({
 type V = z.infer<typeof schema>;
 
 export default function SettingsScreen() {
+  const wide = useWide(720);
   const q = useSettings();
   const health = useHealth();
   const save = useUpdateSettings();
@@ -103,8 +104,12 @@ export default function SettingsScreen() {
     catch (e) { setMsg({ tone: 'error', text: errMsg(e) }); }
   };
 
+  const fieldWrap = { width: wide ? '48.5%' : '100%' } as const;
+  const inputSurface = { backgroundColor: colors.bg } as const;
+
   return (
-    <Screen onRefresh={() => { q.refetch(); health.refetch(); }} refreshing={q.isRefetching}>
+    <Screen onRefresh={() => { q.refetch(); health.refetch(); }} refreshing={q.isRefetching} contentStyle={columnStyle}>
+      <ScreenHeader eyebrow="Workspace" title="Settings" subtitle="Sender identity, sending rules and connections" />
       <MockBanner />
       {!!msg && <Banner tone={msg.tone} text={msg.text} />}
 
@@ -114,44 +119,67 @@ export default function SettingsScreen() {
       {q.data && (
         <>
           <SectionTitle>Sender</SectionTitle>
-          <FormInput control={control} name="senderName" label="Your name" error={errors.senderName?.message} autoCapitalize="words" />
-          <FormInput control={control} name="signature" label="Email signature" error={errors.signature?.message} multiline />
-
-          <SectionTitle>Sending</SectionTitle>
-          <FormInput control={control} name="timezone" label="IANA time zone" error={errors.timezone?.message} autoCapitalize="none" placeholder="e.g. Asia/Kolkata" />
-          <FormInput control={control} name="sendWindowStartHour" label="Send window start hour (0–23)" error={errors.sendWindowStartHour?.message} keyboardType="number-pad" />
-          <FormInput control={control} name="sendWindowEndHour" label="Send window end hour (1–24)" error={errors.sendWindowEndHour?.message} keyboardType="number-pad" />
-          <FormInput control={control} name="defaultFollowUpDays" label="Default follow-up delay (days)" error={errors.defaultFollowUpDays?.message} keyboardType="number-pad" />
-          <FormInput control={control} name="dailySendLimit" label="Daily sending limit" error={errors.dailySendLimit?.message} keyboardType="number-pad" />
-          <FormInput control={control} name="sendIntervalSeconds" label="Send interval (seconds)" error={errors.sendIntervalSeconds?.message} keyboardType="number-pad" />
           <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ color: colors.text, flex: 1 }}>Send on weekends</Text>
-              <Switch value={sendOnWeekends} onValueChange={setSendOnWeekends} trackColor={{ true: colors.accent, false: colors.cardAlt }} />
+            <FormInput control={control} name="senderName" label="Your name" error={errors.senderName?.message} autoCapitalize="words" />
+            <FormInput control={control} name="signature" label="Email signature" error={errors.signature?.message} multiline style={{ marginBottom: 0, ...inputSurface }} />
+          </Card>
+
+          <SectionTitle>Sending rules</SectionTitle>
+          <Card>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+              <View style={fieldWrap}>
+                <FormInput control={control} name="timezone" label="IANA time zone" error={errors.timezone?.message} autoCapitalize="none" placeholder="e.g. Asia/Kolkata" />
+              </View>
+              <View style={fieldWrap}>
+                <FormInput control={control} name="sendWindowStartHour" label="Send window start hour (0–23)" error={errors.sendWindowStartHour?.message} keyboardType="number-pad" />
+              </View>
+              <View style={fieldWrap}>
+                <FormInput control={control} name="sendWindowEndHour" label="Send window end hour (1–24)" error={errors.sendWindowEndHour?.message} keyboardType="number-pad" />
+              </View>
+              <View style={fieldWrap}>
+                <FormInput control={control} name="defaultFollowUpDays" label="Default follow-up delay (days)" error={errors.defaultFollowUpDays?.message} keyboardType="number-pad" />
+              </View>
+              <View style={fieldWrap}>
+                <FormInput control={control} name="dailySendLimit" label="Daily sending limit" error={errors.dailySendLimit?.message} keyboardType="number-pad" />
+              </View>
+              <View style={fieldWrap}>
+                <FormInput control={control} name="sendIntervalSeconds" label="Send interval (seconds)" error={errors.sendIntervalSeconds?.message} keyboardType="number-pad" />
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border }}>
+              <Text style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 14.5, flex: 1 }}>Send on weekends</Text>
+              <Switch value={sendOnWeekends} onValueChange={setSendOnWeekends} trackColor={{ true: colors.accent, false: colors.borderStrong }} thumbColor={colors.card} activeThumbColor={colors.card} />
             </View>
           </Card>
-          <Button title="Save settings" onPress={onSave} loading={isSubmitting || save.isPending} />
+          <View style={{ flexDirection: 'row' }}>
+            <Button title="Save settings" onPress={onSave} loading={isSubmitting || save.isPending} />
+          </View>
 
           <SectionTitle>Gmail</SectionTitle>
           <Card>
             <KeyValue k="Status" v={gmail?.connected ? 'Connected' : 'Not connected'} />
             {!!gmail?.email && <KeyValue k="Account" v={gmail.email} />}
-            <Text style={{ color: colors.faint, fontSize: 12, marginVertical: 8 }}>Sign-in happens in your browser through the backend. Google tokens and client secrets never reach this app.</Text>
-            {gmail?.connected ? (
-              <Button variant="danger" title="Disconnect Gmail" onPress={doDisconnect} loading={disconnect.isPending} />
-            ) : (
-              <Button title="Connect Gmail" onPress={doConnect} loading={connect.isPending} />
-            )}
+            <Text style={{ color: colors.faint, fontFamily: fonts.sans, fontSize: 12.5, lineHeight: 18, marginTop: 8, marginBottom: 14 }}>
+              Sign-in happens in your browser through the backend. Google tokens and client secrets never reach this app.
+            </Text>
+            <View style={{ flexDirection: 'row' }}>
+              {gmail?.connected ? (
+                <Button variant="danger" title="Disconnect Gmail" onPress={doDisconnect} loading={disconnect.isPending} />
+              ) : (
+                <Button title="Connect Gmail" onPress={doConnect} loading={connect.isPending} />
+              )}
+            </View>
           </Card>
         </>
       )}
+
       <SectionTitle>Backend</SectionTitle>
       <Card>
         <KeyValue k="Data source" v={DATA_SOURCE === 'api' ? 'Real API' : 'Mock (in memory)'} />
         <KeyValue k="API URL" v={API_URL || 'Not set'} />
         <KeyValue k="Connection" v={health.isLoading ? 'Checking…' : health.isError ? `Unreachable: ${errMsg(health.error)}` : 'Reachable'} />
         <KeyValue k="API token" v={hasToken ? 'Saved on this device' : 'None'} />
-        <View style={{ height: 8 }} />
+        <View style={{ height: 10 }} />
         <Input label="Set API token (leave empty and save to remove)" value={token} onChangeText={setToken} secureTextEntry autoCapitalize="none" autoCorrect={false} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button small variant="secondary" title="Save token" onPress={saveToken} style={{ flex: 1 }} />

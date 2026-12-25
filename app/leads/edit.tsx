@@ -4,8 +4,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Banner, Button, ChipRow, Chip, DateField, ErrorState, FormInput, Loading, Screen } from '@/components/ui';
-import { colors, LEAD_STATUSES } from '@/constants';
+import { Banner, Button, Card, ChipRow, Chip, DateField, ErrorState, FormInput, Loading, Screen, ScreenHeader, SectionTitle, columnStyle, st } from '@/components/ui';
+import { LEAD_STATUSES, leadStatusColor } from '@/constants';
 import { useCreateLead, useLead, useLeads, useSetFollowUp, useUpdateLead } from '@/hooks/queries';
 import type { LeadStatus } from '@/types';
 import { errMsg } from '@/utils/format';
@@ -70,24 +70,46 @@ export default function LeadForm() {
 
   const status = watch('status');
   return (
-    <Screen>
+    <Screen contentStyle={columnStyle}>
       <Stack.Screen options={{ title: id ? 'Edit lead' : 'New lead' }} />
+      <ScreenHeader
+        eyebrow={id ? 'Edit contact' : 'New contact'}
+        title={id ? 'Edit lead' : 'New lead'}
+        subtitle="Contact details, links and follow-up timing in one place."
+      />
       {!!serverError && <Banner tone="error" text={serverError} />}
-      <FormInput control={control} name="recruiterName" label="Recruiter / contact name *" error={errors.recruiterName?.message} autoCapitalize="words" />
-      <FormInput control={control} name="email" label="Email *" error={errors.email?.message} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
-      <FormInput control={control} name="companyName" label="Company *" error={errors.companyName?.message} autoCapitalize="words" />
-      <FormInput control={control} name="companyWebsite" label="Company website" error={errors.companyWebsite?.message} autoCapitalize="none" keyboardType="url" placeholder="https://" />
-      <FormInput control={control} name="jobTitle" label="Job title" error={errors.jobTitle?.message} autoCapitalize="words" />
-      <FormInput control={control} name="jobUrl" label="Job posting URL" error={errors.jobUrl?.message} autoCapitalize="none" keyboardType="url" placeholder="https://" />
-      <FormInput control={control} name="linkedinUrl" label="LinkedIn URL (optional)" error={errors.linkedinUrl?.message} autoCapitalize="none" keyboardType="url" placeholder="https://" />
-      <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>Status</Text>
-      <ChipRow>
-        {LEAD_STATUSES.map((s) => <Chip key={s} label={s} active={status === s} onPress={() => setValue('status', s)} />)}
-      </ChipRow>
-      <Text />
-      <DateField label="Next follow-up" value={watch('nextFollowUpAt')} onChange={(iso) => setValue('nextFollowUpAt', iso)} />
-      <FormInput control={control} name="notes" label="Notes" error={errors.notes?.message} multiline />
-      <Button title={id ? 'Save changes' : 'Add lead'} onPress={onSubmit} loading={isSubmitting} />
+
+      <SectionTitle>Contact</SectionTitle>
+      <Card>
+        <FormInput control={control} name="recruiterName" label="Recruiter / contact name *" error={errors.recruiterName?.message} autoCapitalize="words" />
+        <FormInput control={control} name="email" label="Email *" error={errors.email?.message} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
+        <FormInput control={control} name="companyName" label="Company *" error={errors.companyName?.message} autoCapitalize="words" style={{ marginBottom: 0 }} />
+      </Card>
+
+      <SectionTitle>Role &amp; links</SectionTitle>
+      <Card>
+        <FormInput control={control} name="jobTitle" label="Job title" error={errors.jobTitle?.message} autoCapitalize="words" />
+        <FormInput control={control} name="companyWebsite" label="Company website" error={errors.companyWebsite?.message} autoCapitalize="none" keyboardType="url" placeholder="https://" />
+        <FormInput control={control} name="jobUrl" label="Job posting URL" error={errors.jobUrl?.message} autoCapitalize="none" keyboardType="url" placeholder="https://" />
+        <FormInput control={control} name="linkedinUrl" label="LinkedIn URL (optional)" error={errors.linkedinUrl?.message} autoCapitalize="none" keyboardType="url" placeholder="https://" style={{ marginBottom: 0 }} />
+      </Card>
+
+      <SectionTitle>Pipeline</SectionTitle>
+      <Card>
+        <Text style={st.label}>Status</Text>
+        <ChipRow>
+          {LEAD_STATUSES.map((s) => <Chip key={s} label={s} color={leadStatusColor[s]} active={status === s} onPress={() => setValue('status', s)} />)}
+        </ChipRow>
+        <Text style={st.label}>Next follow-up</Text>
+        <DateField label="" value={watch('nextFollowUpAt')} onChange={(iso) => setValue('nextFollowUpAt', iso)} />
+      </Card>
+
+      <SectionTitle>Notes</SectionTitle>
+      <Card>
+        <FormInput control={control} name="notes" label="Private notes" error={errors.notes?.message} multiline style={{ marginBottom: 0 }} />
+      </Card>
+
+      <Button title={id ? 'Save changes' : 'Add lead'} onPress={onSubmit} loading={isSubmitting} style={{ alignSelf: 'flex-start', minWidth: 220 }} />
     </Screen>
   );
 }
