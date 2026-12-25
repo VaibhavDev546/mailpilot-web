@@ -1,15 +1,13 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useRouter } from 'expo-router';
-import { Bell, FileUp, Plus, Send } from 'lucide-react-native';
-import { Badge, Banner, Button, Card, IconButton, ListRow, Loading, MockBanner, Screen, ScreenHeader, SectionTitle, StatCard, useWide } from '@/components/ui';
-import { campaignStatusColor, CLOSED_STATUSES, colors, fonts } from '@/constants';
+import { Bell, FileUp, Plus, RotateCw, Send } from 'lucide-react-native';
+import { campaignStatusColor, CLOSED_STATUSES, DATA_SOURCE } from '@/constants';
 import { useCampaigns, useLeads, useMessages, useNotifications } from '@/hooks/queries';
 import { cap, errMsg, formatDate, formatDateTime, isDueByToday } from '@/utils/format';
 
 export default function Home() {
   const router = useRouter();
-  const wide = useWide(900);
   const leads = useLeads();
   const campaigns = useCampaigns();
   const messages = useMessages();
@@ -26,6 +24,7 @@ export default function Home() {
   const stat = (n: number) => (loading || error ? '—' : n);
   const dueToday = open.filter((l) => isDueByToday(l.nextFollowUpAt)).length;
   const awaiting = L.filter((l) => l.status === 'Contacted').length;
+  const replied = M.filter((m) => m.direction === 'inbound').length;
   const sentCount = M.filter((m) => m.direction === 'outbound' && m.status === 'sent').length;
   const upcoming = open.filter((l) => l.nextFollowUpAt).sort((a, b) => a.nextFollowUpAt!.localeCompare(b.nextFollowUpAt!)).slice(0, 5);
   const replies = M.filter((m) => m.direction === 'inbound').sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
@@ -36,140 +35,243 @@ export default function Home() {
   const todayLabel = now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
   const heroTitle = loading ? 'Loading your desk…' : error ? 'Could not load your desk' : dueToday > 0 ? `${dueToday} follow-up${dueToday === 1 ? '' : 's'} due today` : 'You are all caught up';
   const heroSub = error
-    ? 'Pull down to retry the connection to your backend.'
+    ? 'Refresh to retry the connection to your backend.'
     : `${open.length} open lead${open.length === 1 ? '' : 's'} · ${awaiting} awaiting a reply · ${sentCount} email${sentCount === 1 ? '' : 's'} sent`;
-  const colStyle = (flex: number): ViewStyle => (wide ? { flex, minWidth: 0 } : { width: '100%' });
+
+  const stats = [
+    { label: 'Total leads', value: stat(L.length) },
+    { label: 'Emails sent', value: stat(sentCount) },
+    { label: 'Replies received', value: stat(replied), tone: 'text-success' },
+    { label: 'Awaiting response', value: stat(awaiting), tone: 'text-warning' },
+    { label: 'Follow-ups due', value: stat(dueToday), tone: 'text-accent-light', span: true },
+  ];
 
   return (
-    <Screen edges={['top', 'left', 'right']} onRefresh={refetchAll} refreshing={refreshing} contentStyle={{ paddingTop: 0 }}>
-      <ScreenHeader
-        eyebrow="Outreach desk"
-        title="MailPilot"
-        subtitle="Your job outreach at a glance"
-        right={
-          <IconButton onPress={() => router.push('/notifications')} label="Notifications">
-            <View style={{ position: 'relative' }}>
-              <Bell color={colors.ink} size={19} />
-              {unread > 0 && (
-                <View style={{ position: 'absolute', top: -10, right: -13, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: '#FFFDF8', fontSize: 9.5, fontWeight: '700' }}>{unread > 9 ? '9+' : unread}</Text>
-                </View>
-              )}
-            </View>
-          </IconButton>
-        }
-      />
-      <MockBanner />
-      {!!error && <Banner tone="error" text={`Could not load data. ${errMsg(error)} Pull down to retry.`} />}
+    <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+      <div className="pt-6 pb-4">
+        <header className="flex items-start gap-4 pb-[18px] pt-[26px]">
+          <div className="min-w-0 flex-1">
+            <p className="mb-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.13em] text-accent-light">Outreach desk</p>
+            <h1 className="text-[34px] font-bold leading-[38px] tracking-[-0.032em] text-ink">MailPilot</h1>
+            <p className="mt-1 text-sm leading-[21px] text-muted">Your job outreach at a glance</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2 pt-0.5">
+            <IconButton label="Refresh dashboard" onClick={() => { void refetchAll(); }}>
+              <RotateCw size={17} className={refreshing ? 'animate-spin' : undefined} />
+            </IconButton>
+            <IconButton label="Notifications" onClick={() => router.push('/notifications')}>
+              <span className="relative">
+                <Bell size={19} />
+                {unread > 0 && (
+                  <span className="absolute -right-[13px] -top-2.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-accent px-1 font-sans text-[9.5px] font-bold leading-none text-card">
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
+              </span>
+            </IconButton>
+          </div>
+        </header>
 
-      <View style={hs.hero}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 20 }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={hs.heroEyebrow}>{todayLabel} · Today&apos;s dispatch</Text>
-            <Text style={hs.heroTitle}>{heroTitle}</Text>
-            <Text style={hs.heroSub}>{heroSub}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 22 }}>
-              <Button title="New campaign" icon={<Send size={15} color="#FFFDF8" />} onPress={() => router.push('/campaigns/new')} />
-              <Button title="Add lead" variant="light" icon={<Plus size={15} color={colors.onInk} />} onPress={() => router.push('/leads/edit')} />
-              <Button title="Resume" variant="light" icon={<FileUp size={15} color={colors.onInk} />} onPress={() => router.push('/documents')} />
-            </View>
-          </View>
-          {wide && (
-            <View style={hs.stamp}>
-              <Text style={hs.stampTop}>MAILPILOT</Text>
-              <Text style={hs.stampDay}>{now.getDate()}</Text>
-              <Text style={hs.stampMonth}>{now.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</Text>
-            </View>
-          )}
-        </View>
-      </View>
+        {DATA_SOURCE === 'mock' && (
+          <p className="mb-3.5 rounded-[10px] border border-blue/25 bg-blue-bg px-3.5 py-[11px] text-[13px] font-medium leading-[19px] text-blue">
+            Mock mode: data lives in memory only, is not sent anywhere, and resets when the app restarts. Set <code className="font-mono text-xs">EXPO_PUBLIC_DATA_SOURCE=api</code> to use the backend.
+          </p>
+        )}
+        {!!error && (
+          <p className="mb-3.5 rounded-[10px] border border-error/25 bg-error-bg px-3.5 py-[11px] text-[13px] font-medium leading-[19px] text-error">
+            Could not load data. {errMsg(error)} Refresh to retry.
+          </p>
+        )}
 
-      <Card style={hs.statsCard}>
-        <StatCard first label="Total leads" value={stat(L.length)} />
-        <StatCard label="Emails sent" value={stat(sentCount)} />
-        <StatCard label="Replies received" value={stat(M.filter((m) => m.direction === 'inbound').length)} color={colors.success} />
-        <StatCard label="Awaiting response" value={stat(awaiting)} color={colors.warning} />
-        <StatCard label="Follow-ups due" value={stat(dueToday)} color={colors.accentLight} />
-      </Card>
+        <section className="relative overflow-hidden rounded-[18px] bg-ink p-[26px] text-on-ink">
+          <div className="flex items-start gap-5">
+            <div className="min-w-0 flex-1">
+              <p className="font-mono text-[10px] uppercase tracking-[1.6px] text-on-ink-muted">{todayLabel} · Today&apos;s dispatch</p>
+              <h2 className="mt-3 max-w-[520px] text-[30px] font-semibold leading-[35px] tracking-[-0.03em] text-on-ink">{heroTitle}</h2>
+              <p className="mt-2 text-[13.5px] leading-5 text-on-ink-muted">{heroSub}</p>
+              <div className="mt-[22px] flex flex-wrap gap-2.5">
+                <ActionButton label="New campaign" icon={<Send size={15} />} onClick={() => router.push('/campaigns/new')} />
+                <ActionButton label="Add lead" tone="light" icon={<Plus size={15} />} onClick={() => router.push('/leads/edit')} />
+                <ActionButton label="Resume" tone="light" icon={<FileUp size={15} />} onClick={() => router.push('/documents')} />
+              </div>
+            </div>
+            <div className="hidden h-24 w-24 shrink-0 -rotate-[8deg] flex-col items-center justify-center rounded-full border-[1.5px] border-dashed border-on-ink/45 min-[900px]:flex" aria-hidden="true">
+              <span className="font-mono text-[8.5px] tracking-[1.3px] text-on-ink-muted">MAILPILOT</span>
+              <span className="my-0.5 text-[26px] font-semibold leading-[30px] tracking-[-0.5px] text-on-ink">{now.getDate()}</span>
+              <span className="font-mono text-[8.5px] uppercase tracking-[1.3px] text-on-ink-muted">
+                {now.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
+              </span>
+            </div>
+          </div>
+        </section>
 
-      {loading ? <Loading label="Loading your desk…" /> : (
-        <View style={{ flexDirection: wide ? 'row' : 'column', gap: 24, alignItems: 'flex-start', marginTop: 4 }}>
-          <View style={colStyle(1.1)}>
-            <SectionTitle>Upcoming follow-ups</SectionTitle>
-            <Card style={{ paddingVertical: 4 }}>
-              {upcoming.length === 0 ? (
-                <Text style={hs.emptyText}>No follow-ups scheduled. Add one from a lead to keep the thread warm.</Text>
-              ) : (
-                upcoming.map((l) => (
-                  <ListRow
-                    key={l.id}
-                    title={l.recruiterName}
-                    subtitle={`${l.companyName}${l.jobTitle ? ` · ${l.jobTitle}` : ''}`}
-                    onPress={() => router.push(`/leads/${l.id}`)}
-                    right={<Text style={{ color: isDueByToday(l.nextFollowUpAt) ? colors.warning : colors.muted, fontFamily: fonts.mono, fontSize: 11 }}>{formatDate(l.nextFollowUpAt)}</Text>}
-                  />
-                ))
-              )}
-            </Card>
+        <dl className="mt-3.5 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-line bg-line min-[900px]:grid-cols-5">
+          {stats.map((s) => (
+            <div key={s.label} className={`min-w-0 bg-card px-3.5 py-3.5${s.span ? ' col-span-2 min-[900px]:col-span-1' : ''}`}>
+              <dt className="font-mono text-[9px] font-medium uppercase leading-[13px] tracking-[0.05em] text-muted min-[900px]:min-h-[26px]">{s.label}</dt>
+              <dd className={`mt-1.5 text-[32px] font-bold leading-none tracking-[-0.04em] ${s.tone ?? 'text-ink'}`}>{s.value}</dd>
+            </div>
+          ))}
+        </dl>
 
-            <SectionTitle right={<Pressable onPress={() => router.push('/campaigns')} accessibilityRole="link"><Text style={hs.linkText}>All campaigns</Text></Pressable>}>
-              Recent campaigns
-            </SectionTitle>
-            <Card style={{ paddingVertical: 4 }}>
-              {recentCampaigns.length === 0 ? (
-                <Text style={hs.emptyText}>No campaigns yet. Pick a few leads, write one email and send or schedule it.</Text>
-              ) : (
-                recentCampaigns.map((c) => (
-                  <ListRow
-                    key={c.id}
-                    title={c.name}
-                    subtitle={`${c.recipientCount ?? c.recipients.length} recipients · ${formatDate(c.createdAt)}`}
-                    onPress={() => router.push(`/campaigns/${c.id}`)}
-                    right={<Badge label={cap(c.status)} color={campaignStatusColor[c.status]} />}
-                  />
-                ))
-              )}
-            </Card>
-          </View>
+        {loading ? (
+          <DeskLoading />
+        ) : (
+          <div className="mt-1 grid items-start gap-6 min-[900px]:grid-cols-[1.1fr_0.9fr]">
+            <div className="min-w-0">
+              <SectionHeading title="Upcoming follow-ups" />
+              <Card>
+                {upcoming.length === 0 ? (
+                  <EmptyText>No follow-ups scheduled. Add one from a lead to keep the thread warm.</EmptyText>
+                ) : (
+                  upcoming.map((l) => (
+                    <RowLink
+                      key={l.id}
+                      to={`/leads/${l.id}`}
+                      title={l.recruiterName}
+                      subtitle={`${l.companyName}${l.jobTitle ? ` · ${l.jobTitle}` : ''}`}
+                      right={
+                        <span className={`shrink-0 font-mono text-[11px] ${isDueByToday(l.nextFollowUpAt) ? 'text-warning' : 'text-muted'}`}>
+                          {formatDate(l.nextFollowUpAt)}
+                        </span>
+                      }
+                    />
+                  ))
+                )}
+              </Card>
 
-          <View style={colStyle(0.9)}>
-            <SectionTitle right={<Pressable onPress={() => router.push('/replies')} accessibilityRole="link"><Text style={hs.linkText}>All replies</Text></Pressable>}>
-              Recent recruiter replies
-            </SectionTitle>
-            <Card style={{ paddingVertical: 4 }}>
-              {replies.length === 0 ? (
-                <Text style={hs.emptyText}>No replies yet. Replies appear after the backend syncs your mailbox.</Text>
-              ) : (
-                replies.map((m) => (
-                  <ListRow
-                    key={m.id}
-                    bold={!m.read}
-                    title={m.subject || '(no subject)'}
-                    subtitle={`${m.fromEmail} · ${formatDateTime(m.createdAt)}`}
-                    onPress={() => router.push(`/replies/${m.id}`)}
-                    right={!m.read ? <View style={hs.dot} /> : undefined}
-                  />
-                ))
-              )}
-            </Card>
-          </View>
-        </View>
-      )}
-    </Screen>
+              <SectionHeading title="Recent campaigns" linkTo="/campaigns" linkLabel="All campaigns" />
+              <Card>
+                {recentCampaigns.length === 0 ? (
+                  <EmptyText>No campaigns yet. Pick a few leads, write one email and send or schedule it.</EmptyText>
+                ) : (
+                  recentCampaigns.map((c) => (
+                    <RowLink
+                      key={c.id}
+                      to={`/campaigns/${c.id}`}
+                      title={c.name}
+                      subtitle={`${c.recipientCount ?? c.recipients.length} recipients · ${formatDate(c.createdAt)}`}
+                      right={<StatusBadge label={cap(c.status)} color={campaignStatusColor[c.status]} />}
+                    />
+                  ))
+                )}
+              </Card>
+            </div>
+
+            <div className="min-w-0">
+              <SectionHeading title="Recruiter replies" linkTo="/replies" linkLabel="All replies" />
+              <Card>
+                {replies.length === 0 ? (
+                  <EmptyText>No replies yet. Replies appear after the backend syncs your mailbox.</EmptyText>
+                ) : (
+                  replies.map((m) => (
+                    <RowLink
+                      key={m.id}
+                      to={`/replies/${m.id}`}
+                      title={m.subject || '(no subject)'}
+                      subtitle={`${m.fromEmail} · ${formatDateTime(m.createdAt)}`}
+                      bold={!m.read}
+                      right={!m.read ? <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-label="Unread" /> : undefined}
+                    />
+                  ))
+                )}
+              </Card>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
-const hs = StyleSheet.create({
-  hero: { backgroundColor: colors.ink, borderRadius: 18, padding: 26, marginBottom: 14, overflow: 'hidden' },
-  heroEyebrow: { color: colors.onInkMuted, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.6, textTransform: 'uppercase' },
-  heroTitle: { color: colors.onInk, fontFamily: fonts.sans, fontSize: 30, fontWeight: '600', letterSpacing: -1, lineHeight: 35, marginTop: 12, maxWidth: 520 },
-  heroSub: { color: colors.onInkMuted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20, marginTop: 8 },
-  stamp: { width: 96, height: 96, borderRadius: 48, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(244,241,233,0.45)', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] },
-  stampTop: { color: colors.onInkMuted, fontFamily: fonts.mono, fontSize: 8.5, letterSpacing: 1.3 },
-  stampDay: { color: colors.onInk, fontFamily: fonts.sans, fontSize: 26, fontWeight: '600', letterSpacing: -0.5, lineHeight: 30, marginVertical: 2 },
-  stampMonth: { color: colors.onInkMuted, fontFamily: fonts.mono, fontSize: 8.5, letterSpacing: 1.3, textTransform: 'uppercase' },
-  statsCard: { paddingVertical: 14, paddingHorizontal: 0, flexDirection: 'row', flexWrap: 'wrap', marginBottom: 2 },
-  linkText: { color: colors.accentLight, fontFamily: fonts.mono, fontSize: 10.5, fontWeight: '600', letterSpacing: 0.9, textTransform: 'uppercase' },
-  emptyText: { color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20, paddingVertical: 12 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
-});
+function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="grid h-[42px] w-[42px] cursor-pointer place-items-center rounded-[10px] border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-card-alt"
+    >
+      {children}
+    </button>
+  );
+}
+
+function ActionButton({
+  label, icon, onClick, tone = 'primary',
+}: { label: string; icon: ReactNode; onClick: () => void; tone?: 'primary' | 'light' }) {
+  const palette = tone === 'primary'
+    ? 'border-accent bg-accent text-card hover:border-accent-light hover:bg-accent-light'
+    : 'border-on-ink/35 bg-transparent text-on-ink hover:bg-on-ink/10';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border px-[18px] py-3 font-sans text-[14.5px] font-semibold tracking-[-0.002em] transition-colors ${palette}`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+function SectionHeading({ title, linkTo, linkLabel }: { title: string; linkTo?: string; linkLabel?: string }) {
+  return (
+    <div className="mb-3 mt-[26px] flex items-center gap-3">
+      <h2 className="shrink-0 whitespace-nowrap font-mono text-[10.5px] font-semibold uppercase tracking-[0.115em] text-muted">{title}</h2>
+      <span className="h-px min-w-3 flex-1 bg-line" aria-hidden="true" />
+      {linkTo && linkLabel && (
+        <Link to={linkTo} className="shrink-0 whitespace-nowrap font-mono text-[10.5px] font-semibold uppercase tracking-[0.085em] text-accent-light no-underline hover:underline">
+          {linkLabel}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function Card({ children }: { children: ReactNode }) {
+  return <div className="overflow-hidden rounded-[14px] border border-line bg-card px-[18px] py-1">{children}</div>;
+}
+
+function RowLink({
+  to, title, subtitle, right, bold,
+}: { to: string; title: string; subtitle?: string; right?: ReactNode; bold?: boolean }) {
+  return (
+    <Link
+      to={to}
+      className="flex items-center gap-3 border-b border-line py-3 text-left no-underline transition-opacity last:border-b-0 hover:opacity-70"
+    >
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate font-sans text-[15px] tracking-[-0.006em] text-ink ${bold ? 'font-bold' : 'font-semibold'}`}>{title}</span>
+        {!!subtitle && <span className="mt-0.5 line-clamp-2 block font-sans text-[13px] leading-[19px] text-muted">{subtitle}</span>}
+      </span>
+      {right}
+    </Link>
+  );
+}
+
+function StatusBadge({ label, color }: { label: string; color: string }) {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-[3px] font-mono text-[9.5px] font-semibold uppercase tracking-[0.07em]"
+      style={{ color, backgroundColor: `${color}14`, borderColor: `${color}3D` }}
+    >
+      <span className="h-[5px] w-[5px] rounded-full" style={{ backgroundColor: color }} />
+      {label}
+    </span>
+  );
+}
+
+function EmptyText({ children }: { children: ReactNode }) {
+  return <p className="py-3 font-sans text-[13.5px] leading-5 text-muted">{children}</p>;
+}
+
+function DeskLoading() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 p-9">
+      <span className="h-7 w-7 animate-spin rounded-full border-2 border-line border-t-accent" aria-hidden="true" />
+      <p className="font-sans text-sm text-muted">Loading your desk…</p>
+    </div>
+  );
+}

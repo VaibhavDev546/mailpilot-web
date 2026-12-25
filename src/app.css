@@ -8,6 +8,7 @@
   --border: #e2dccf;
   --borderStrong: #cec6b5;
   --ink: #141c2e;
+  --inkSoft: #24304a;
   --text: #141c2e;
   --muted: #5c6373;
   --faint: #7c8290;
@@ -15,6 +16,11 @@
   --accentLight: #b32a20;
   --accentBg: #fbe8e5;
   --blue: #1f4e8c;
+  --blueBg: #e8eef7;
+  --success: #1e7a52;
+  --warning: #a96500;
+  --error: #c0282f;
+  --errorBg: #fbe7e6;
   --onInk: #f4f1e9;
   --onInkMuted: #a9b0c0;
   --red-on-ink: #ff8b7f;

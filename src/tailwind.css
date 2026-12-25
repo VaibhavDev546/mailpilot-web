@@ -1,0 +1,30 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Map the airmail design tokens (defined in app.css) into Tailwind's theme. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-card-alt: var(--cardAlt);
+  --color-line: var(--border);
+  --color-line-strong: var(--borderStrong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--inkSoft);
+  --color-on-ink: var(--onInk);
+  --color-on-ink-muted: var(--onInkMuted);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-light: var(--accentLight);
+  --color-accent-bg: var(--accentBg);
+  --color-red-on-ink: var(--redOnInk);
+  --color-blue: var(--blue);
+  --color-blue-bg: var(--blueBg);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-error-bg: var(--errorBg);
+  --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
