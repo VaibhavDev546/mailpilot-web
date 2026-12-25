@@ -47,7 +47,7 @@ export default function Home() {
   ];
 
   return (
-    <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+    <div className="-mx-[var(--page-x)] min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[var(--page-x)]">
       <div className="pt-6 pb-4">
         <header className="flex items-start gap-4 pb-[18px] pt-[26px]">
           <div className="min-w-0 flex-1">
@@ -117,45 +117,49 @@ export default function Home() {
         {loading ? (
           <DeskLoading />
         ) : (
-          <div className="mt-1 grid items-start gap-6 min-[900px]:grid-cols-[1.1fr_0.9fr]">
-            <div className="min-w-0">
-              <SectionHeading title="Upcoming follow-ups" />
-              <Card>
-                {upcoming.length === 0 ? (
-                  <EmptyText>No follow-ups scheduled. Add one from a lead to keep the thread warm.</EmptyText>
-                ) : (
-                  upcoming.map((l) => (
-                    <RowLink
-                      key={l.id}
-                      to={`/leads/${l.id}`}
-                      title={l.recruiterName}
-                      subtitle={`${l.companyName}${l.jobTitle ? ` · ${l.jobTitle}` : ''}`}
-                      right={
-                        <span className={`shrink-0 font-mono text-[11px] ${isDueByToday(l.nextFollowUpAt) ? 'text-warning' : 'text-muted'}`}>
-                          {formatDate(l.nextFollowUpAt)}
-                        </span>
-                      }
-                    />
-                  ))
-                )}
-              </Card>
+          <div className="mt-1 grid items-start gap-x-6 min-[900px]:grid-cols-[1.1fr_0.9fr] min-[1280px]:grid-cols-[1.15fr_1fr_0.85fr]">
+            <div className="min-w-0 min-[1280px]:contents">
+              <div className="min-w-0">
+                <SectionHeading title="Upcoming follow-ups" />
+                <Card>
+                  {upcoming.length === 0 ? (
+                    <EmptyText>No follow-ups scheduled. Add one from a lead to keep the thread warm.</EmptyText>
+                  ) : (
+                    upcoming.map((l) => (
+                      <RowLink
+                        key={l.id}
+                        to={`/leads/${l.id}`}
+                        title={l.recruiterName}
+                        subtitle={`${l.companyName}${l.jobTitle ? ` · ${l.jobTitle}` : ''}`}
+                        right={
+                          <span className={`shrink-0 font-mono text-[11px] ${isDueByToday(l.nextFollowUpAt) ? 'text-warning' : 'text-muted'}`}>
+                            {formatDate(l.nextFollowUpAt)}
+                          </span>
+                        }
+                      />
+                    ))
+                  )}
+                </Card>
+              </div>
 
-              <SectionHeading title="Recent campaigns" linkTo="/campaigns" linkLabel="All campaigns" />
-              <Card>
-                {recentCampaigns.length === 0 ? (
-                  <EmptyText>No campaigns yet. Pick a few leads, write one email and send or schedule it.</EmptyText>
-                ) : (
-                  recentCampaigns.map((c) => (
-                    <RowLink
-                      key={c.id}
-                      to={`/campaigns/${c.id}`}
-                      title={c.name}
-                      subtitle={`${c.recipientCount ?? c.recipients.length} recipients · ${formatDate(c.createdAt)}`}
-                      right={<StatusBadge label={cap(c.status)} color={campaignStatusColor[c.status]} />}
-                    />
-                  ))
-                )}
-              </Card>
+              <div className="min-w-0">
+                <SectionHeading title="Recent campaigns" linkTo="/campaigns" linkLabel="All campaigns" />
+                <Card>
+                  {recentCampaigns.length === 0 ? (
+                    <EmptyText>No campaigns yet. Pick a few leads, write one email and send or schedule it.</EmptyText>
+                  ) : (
+                    recentCampaigns.map((c) => (
+                      <RowLink
+                        key={c.id}
+                        to={`/campaigns/${c.id}`}
+                        title={c.name}
+                        subtitle={`${c.recipientCount ?? c.recipients.length} recipients · ${formatDate(c.createdAt)}`}
+                        right={<StatusBadge label={cap(c.status)} color={campaignStatusColor[c.status]} />}
+                      />
+                    ))
+                  )}
+                </Card>
+              </div>
             </div>
 
             <div className="min-w-0">

@@ -77,6 +77,7 @@ button:focus-visible {
 /* ── App shell ─────────────────────────────────────────────── */
 
 .shell {
+  --page-x: clamp(20px, 2.4vw, 44px);
   display: flex;
   height: 100%;
   background: var(--bg);
@@ -250,9 +251,7 @@ main {
 
 .topbar {
   width: 100%;
-  max-width: 944px;
-  margin: 0 auto;
-  padding: 20px 32px 0;
+  padding: 20px max(var(--page-x), calc((100% - 880px) / 2)) 0;
   display: flex;
 }
 
@@ -285,9 +284,7 @@ main {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 1140px;
-  margin: 0 auto;
-  padding: 0 32px 56px;
+  padding: 0 var(--page-x) 56px;
 }
 
 .auth-loading {
@@ -737,11 +734,15 @@ main {
     color: var(--red-on-ink);
   }
 
+  .shell {
+    --page-x: 16px;
+  }
+
   .topbar {
-    padding: 16px 16px 0;
+    padding: 16px var(--page-x) 0;
   }
 
   .page {
-    padding: 0 16px 40px;
+    padding: 0 var(--page-x) 40px;
   }
 }
