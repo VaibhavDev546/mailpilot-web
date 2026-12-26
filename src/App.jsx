@@ -15,7 +15,17 @@ const tabs = [['/', 'Home', Home], ['/leads', 'Leads', Users], ['/campaigns', 'C
   ['/sequences', 'Sequences', Repeat], ['/more', 'More', Menu]];
 const library = [['/replies', 'Replies', Inbox], ['/templates', 'Templates', LayoutTemplate],
   ['/documents', 'Documents', FileText], ['/notifications', 'Notifications', Bell], ['/settings', 'Settings', Cog]];
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15000 } } });
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 0,
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: 'always',
+      refetchOnReconnect: 'always',
+    },
+  },
+});
 
 export default function App() {
   const { pathname } = useLocation();

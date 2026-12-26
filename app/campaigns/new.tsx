@@ -215,7 +215,7 @@ export default function NewCampaign() {
           </ChipRow>
           <View style={{ height: 16 }} />
           {draft.mode === 'schedule' && <DateField label="Send at" withTime value={draft.scheduledAt} onChange={(scheduledAt) => setDraft({ scheduledAt })} />}
-          {draft.mode === 'now' && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>The backend starts this campaign immediately. Your sending window and daily limit may delay delivery; status stays Queued until delivery is confirmed.</Text>}
+          {draft.mode === 'now' && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>The backend starts this campaign immediately. Daily sending limits and provider throttling can delay some recipients. No sequence is needed.</Text>}
         </>
       )}
 
