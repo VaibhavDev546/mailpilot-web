@@ -399,9 +399,16 @@ export function createApiRepository(): Repository {
       },
       create: async (input) => {
         if (!input.scheduledAt) {
-          const gmail = await http<BackendGmailStatus>('/integrations/gmail/status');
-          if (gmail.status !== 'CONNECTED') {
-            throw new ApiError('Connect Gmail in Settings before sending a campaign.', 409);
+          const settings = await http<BackendSettings>('/settings');
+          if (settings.sendingProvider === 'MAILGUN') {
+            if (!settings.mailgunConfigured) {
+              throw new ApiError('Configure Mailgun in Settings before sending a campaign.', 409);
+            }
+          } else {
+            const gmail = await http<BackendGmailStatus>('/integrations/gmail/status');
+            if (gmail.status !== 'CONNECTED') {
+              throw new ApiError('Connect Gmail in Settings before sending a campaign.', 409);
+            }
           }
         }
         const template = await campaignTemplate(input);

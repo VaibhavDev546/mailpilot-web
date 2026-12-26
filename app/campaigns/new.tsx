@@ -215,14 +215,15 @@ export default function NewCampaign() {
           </ChipRow>
           <View style={{ height: 16 }} />
           {draft.mode === 'schedule' && <DateField label="Send at" withTime value={draft.scheduledAt} onChange={(scheduledAt) => setDraft({ scheduledAt })} />}
-          {draft.mode === 'now' && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>The backend sends this as soon as it can. Status stays Queued until it confirms delivery.</Text>}
+          {draft.mode === 'now' && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>The backend starts this campaign immediately. Your sending window and daily limit may delay delivery; status stays Queued until delivery is confirmed.</Text>}
         </>
       )}
 
       {step === 5 && (
         <>
           {limit !== undefined && draft.leadIds.length > limit && <Banner text={`This campaign has ${draft.leadIds.length} recipients, above your daily sending limit of ${limit}. The backend may spread or hold sends.`} />}
-          {settings.data && !settings.data.gmail.connected && <Banner text="Gmail is not connected. The backend may be unable to send until you connect it in Settings." />}
+          {settings.data?.sendingProvider === 'GMAIL' && !settings.data.gmail.connected && <Banner text="Gmail is not connected. Connect Gmail in Settings before sending." />}
+          {settings.data?.sendingProvider === 'MAILGUN' && !settings.data.mailgunConfigured && <Banner text="Mailgun is not configured. Add its API key, domain, and sender email in Settings before sending." />}
           <Card>
             <KeyValue k="Name" v={draft.name} />
             <KeyValue k="Recipients" v={String(draft.leadIds.length)} />
