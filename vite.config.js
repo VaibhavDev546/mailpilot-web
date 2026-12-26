@@ -11,7 +11,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     define: {
-      'process.env.EXPO_PUBLIC_DATA_SOURCE': JSON.stringify(env.VITE_DATA_SOURCE ?? 'mock'),
       'process.env.EXPO_PUBLIC_API_URL': JSON.stringify(env.VITE_API_URL ?? ''),
     },
     resolve: {

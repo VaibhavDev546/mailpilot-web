@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { RefreshCw } from 'lucide-react-native';
 import { Badge, Banner, Card, EmptyState, ErrorState, IconButton, ListRow, Loading, ScreenHeader, columnStyle } from '@/components/ui';
-import { colors, DATA_SOURCE } from '@/constants';
+import { colors } from '@/constants';
 import { useLeads, useMessages, useSyncMessages } from '@/hooks/queries';
 import { errMsg, formatDateTime } from '@/utils/format';
 
@@ -17,9 +17,7 @@ export default function Replies() {
 
   const refresh = async () => {
     setSyncError(undefined);
-    if (DATA_SOURCE === 'api') {
-      try { await sync.mutateAsync(); } catch (e) { setSyncError(errMsg(e)); }
-    }
+    try { await sync.mutateAsync(); } catch (e) { setSyncError(errMsg(e)); }
     await q.refetch();
   };
   if (q.isLoading) return <Loading />;

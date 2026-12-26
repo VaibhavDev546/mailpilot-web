@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useRouter } from 'expo-router';
 import { Bell, FileUp, Plus, RotateCw, Send } from 'lucide-react-native';
-import { campaignStatusColor, CLOSED_STATUSES, DATA_SOURCE } from '@/constants';
+import { campaignStatusColor, CLOSED_STATUSES } from '@/constants';
 import { useCampaigns, useLeads, useMessages, useNotifications } from '@/hooks/queries';
 import { cap, errMsg, formatDate, formatDateTime, isDueByToday } from '@/utils/format';
 
@@ -72,11 +72,6 @@ export default function Home() {
           </div>
         </header>
 
-        {DATA_SOURCE === 'mock' && (
-          <p className="mb-3.5 rounded-[10px] border border-blue/25 bg-blue-bg px-3.5 py-[11px] text-[13px] font-medium leading-[19px] text-blue">
-            Mock mode: data lives in memory only, is not sent anywhere, and resets when the app restarts. Set <code className="font-mono text-xs">EXPO_PUBLIC_DATA_SOURCE=api</code> to use the backend.
-          </p>
-        )}
         {!!error && (
           <p className="mb-3.5 rounded-[10px] border border-error/25 bg-error-bg px-3.5 py-[11px] text-[13px] font-medium leading-[19px] text-error">
             Could not load data. {errMsg(error)} Refresh to retry.

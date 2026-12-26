@@ -7,7 +7,7 @@ import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { Control, Controller, FieldValues, Path } from 'react-hook-form';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { AlertTriangle, Check, Inbox, Plus } from 'lucide-react-native';
-import { colors, DATA_SOURCE, fonts } from '@/constants';
+import { colors, fonts } from '@/constants';
 import { errMsg, fromInput, inDays, toInput } from '@/utils/format';
 
 export const onInk = colors.onInk;
@@ -281,11 +281,6 @@ export function Banner({ text, tone = 'warning' }: { text: string; tone?: 'warni
       <Text style={{ color: c, fontSize: 13, fontWeight: '500', lineHeight: 19 }}>{text}</Text>
     </View>
   );
-}
-
-export function MockBanner() {
-  if (DATA_SOURCE !== 'mock') return null;
-  return <Banner tone="info" text="Mock mode: data lives in memory only, is not sent anywhere, and resets when the app restarts. Set EXPO_PUBLIC_DATA_SOURCE=api to use the backend." />;
 }
 
 /** Renders loading / error states for a query, then children with the data. */

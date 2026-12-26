@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Bell, ChevronRight, FileText, Inbox, LayoutTemplate, Settings as Cog } from 'lucide-react-native';
-import { Card, MockBanner, Screen, ScreenHeader } from '@/components/ui';
+import { Card, Screen, ScreenHeader } from '@/components/ui';
 import { colors, fonts } from '@/constants';
 import { useMessages, useNotifications } from '@/hooks/queries';
 
@@ -22,7 +22,6 @@ export default function More() {
   return (
     <Screen edges={['top', 'left', 'right']} contentStyle={{ paddingTop: 0 }}>
       <ScreenHeader eyebrow="Library & account" title="More" subtitle="Everything outside the main pipeline" />
-      <MockBanner />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {items.map((it) => (
           <Card key={it.label} onPress={() => router.push(it.to as any)} style={{ flexGrow: 1, flexBasis: 280, padding: 16, marginBottom: 0 }}>

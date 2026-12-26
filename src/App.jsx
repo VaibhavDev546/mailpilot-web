@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ArrowLeft, Bell, FileText, Home, Inbox, LayoutTemplate, LogOut, Mail, Menu, Repeat, Send, Settings as Cog, Users } from 'lucide-react';
-import { colors, DATA_SOURCE } from '@/constants';
+import { colors } from '@/constants';
 import { initNotifications } from '@/utils/notifications';
 import { AUTH_CHANGED_EVENT, tokenStore } from '@/services/http';
 import './app.css';
@@ -69,7 +69,7 @@ export default function App() {
             ))}
           </div>
           <div className="sidebar-foot">
-            <div className="source-tag"><span className={`dot${DATA_SOURCE === 'mock' ? ' mock' : ''}`} />{DATA_SOURCE === 'api' ? 'API connected' : 'Mock data'}</div>
+            <div className="source-tag"><span className="dot" />API</div>
             <button className="nav-logout" onClick={logout}><LogOut size={16} />Sign out</button>
           </div>
         </nav>}

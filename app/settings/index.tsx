@@ -3,8 +3,8 @@ import { Linking, Switch, Text, View } from 'react-native';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Banner, Button, Card, Chip, ChipRow, FormInput, Input, KeyValue, Loading, MockBanner, Screen, ScreenHeader, SectionTitle, columnStyle, useWide } from '@/components/ui';
-import { API_URL, colors, DATA_SOURCE, fonts } from '@/constants';
+import { Banner, Button, Card, Chip, ChipRow, FormInput, Input, KeyValue, Loading, Screen, ScreenHeader, SectionTitle, columnStyle, useWide } from '@/components/ui';
+import { API_URL, colors, fonts } from '@/constants';
 import { useConnectGmail, useDisconnectGmail, useHealth, useSettings, useTestMailgun, useUpdateSettings } from '@/hooks/queries';
 import type { SettingsPatch } from '@/repositories/types';
 import { tokenStore } from '@/services';
@@ -151,7 +151,6 @@ export default function SettingsScreen() {
   return (
     <Screen onRefresh={() => { q.refetch(); health.refetch(); }} refreshing={q.isRefetching} contentStyle={columnStyle}>
       <ScreenHeader eyebrow="Workspace" title="Settings" subtitle="Sender identity, sending rules and connections" />
-      <MockBanner />
       {!!msg && <Banner tone={msg.tone} text={msg.text} />}
 
       {q.isLoading && <Loading />}
@@ -281,7 +280,6 @@ export default function SettingsScreen() {
 
       <SectionTitle>Backend</SectionTitle>
       <Card>
-        <KeyValue k="Data source" v={DATA_SOURCE === 'api' ? 'Real API' : 'Mock (in memory)'} />
         <KeyValue k="API URL" v={API_URL || 'Not set'} />
         <KeyValue k="Connection" v={health.isLoading ? 'Checking…' : health.isError ? `Unreachable: ${errMsg(health.error)}` : 'Reachable'} />
         <KeyValue k="API token" v={hasToken ? 'Saved on this device' : 'None'} />

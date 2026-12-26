@@ -46,7 +46,7 @@ export interface DocumentItem {
   sizeBytes?: number;
   kind: DocumentKind;
   createdAt: string;
-  /** Temporary local URI. Only set by the mock repository; the backend owns persistent files. */
+  /** Temporary local URI used before a file is uploaded to the backend. */
   localUri?: string;
 }
 

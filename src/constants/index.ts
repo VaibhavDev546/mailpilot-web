@@ -12,6 +12,8 @@ export const colors = {
   cardAlt: '#EAE5D9',
   border: '#E2DCCF',
   borderStrong: '#CEC6B5',
+
+  
   text: '#141C2E',
   ink: '#141C2E',
   inkSoft: '#24304A',
@@ -65,7 +67,6 @@ export const sequenceStatusColor: Record<SequenceStatus, string> = {
 
 export const TEMPLATE_VARIABLES = ['name', 'firstName', 'email', 'companyName', 'companyWebsite', 'jobTitle', 'jobUrl', 'linkedInUrl', 'senderName'] as const;
 
-export const DATA_SOURCE: 'mock' | 'api' = process.env.EXPO_PUBLIC_DATA_SOURCE === 'api' ? 'api' : 'mock';
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
 /** Created only when the user taps "Add starter templates". Never seeded automatically. */
