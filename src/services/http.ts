@@ -134,6 +134,27 @@ export async function login(email: string, password: string): Promise<void> {
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
+export async function register(email: string, password: string): Promise<void> {
+  const response = await send('/auth/register', { method: 'POST', body: { email, password } });
+  if (!response.ok) throw await readError(response);
+  const result = unwrap(await response.json()) as Partial<TokenResponse> | null;
+  if (!result || typeof result.accessToken !== 'string' || typeof result.refreshToken !== 'string') {
+    throw new ApiError('The backend returned invalid authentication credentials.');
+  }
+  await tokenStore.setTokens(result.accessToken, result.refreshToken);
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
+
+export async function getRegistrationStatus(): Promise<{ registrationAvailable: boolean }> {
+  const response = await send('/auth/registration-status', {});
+  if (!response.ok) throw await readError(response);
+  const result = unwrap(await response.json()) as Partial<{ registrationAvailable: boolean }> | null;
+  if (!result || typeof result.registrationAvailable !== 'boolean') {
+    throw new ApiError('The backend returned an invalid registration status.');
+  }
+  return { registrationAvailable: result.registrationAvailable };
+}
+
 export async function http<T>(path: string, opts: Opts = {}): Promise<T> {
   const { response, payload } = await request(path, opts);
   if (response.status === 204) return undefined as T;
