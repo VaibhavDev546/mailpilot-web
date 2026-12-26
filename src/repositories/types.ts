@@ -24,6 +24,10 @@ export type EnrollmentResult = {
   enrolled: string[];
   skipped: { leadId: string; reason: string }[];
 };
+export type SettingsPatch = Partial<Settings> & {
+  mailgunApiKey?: string;
+  mailgunSigningKey?: string;
+};
 
 export interface Repository {
   health(): Promise<{ ok: boolean; mode?: string }>;
@@ -76,7 +80,8 @@ export interface Repository {
   };
   settings: {
     get(): Promise<Settings>;
-    update(patch: Partial<Settings>): Promise<Settings>;
+    update(patch: SettingsPatch): Promise<Settings>;
+    testMailgun(): Promise<{ ok: true }>;
     /** Returns the backend-generated OAuth URL. The app only opens it in the browser. */
     connectGmail(): Promise<{ authUrl: string }>;
     disconnectGmail(): Promise<Settings>;

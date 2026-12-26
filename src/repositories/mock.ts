@@ -28,6 +28,7 @@ export function createMockRepository(): Repository {
   let settings: Settings = {
     senderName: '',
     signature: '',
+    replyToEmail: '',
     timezone: 'UTC',
     sendWindowStartHour: 9,
     sendWindowEndHour: 18,
@@ -35,6 +36,16 @@ export function createMockRepository(): Repository {
     defaultFollowUpDays: 5,
     dailySendLimit: 50,
     sendIntervalSeconds: 20,
+    sendingProvider: 'GMAIL',
+    replyProvider: 'GMAIL',
+    mailgunDomain: '',
+    mailgunSenderEmail: '',
+    mailgunApiKeySet: false,
+    mailgunSigningKeySet: false,
+    mailgunConfigured: false,
+    mailgunEventsWebhookUrl: '',
+    mailgunInboundWebhookUrl: '',
+    publicApiUrlConfigured: false,
     gmail: { connected: false },
   };
 
@@ -217,6 +228,7 @@ export function createMockRepository(): Repository {
       async update(patch) { await delay(); settings = { ...settings, ...patch }; return { ...settings }; },
       async connectGmail() { await delay(); throw needsBackend(); },
       async disconnectGmail() { await delay(); throw needsBackend(); },
+      async testMailgun() { await delay(); throw needsBackend(); },
     },
   };
 }

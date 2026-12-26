@@ -114,6 +114,7 @@ export interface AppNotification {
 export interface Settings {
   senderName: string;
   signature: string;
+  replyToEmail: string;
   timezone: string;
   sendWindowStartHour: number;
   sendWindowEndHour: number;
@@ -121,5 +122,15 @@ export interface Settings {
   defaultFollowUpDays: number;
   dailySendLimit: number;
   sendIntervalSeconds: number;
+  sendingProvider: 'GMAIL' | 'MAILGUN';
+  replyProvider: 'GMAIL' | 'MAILGUN' | 'BOTH';
+  mailgunDomain: string;
+  mailgunSenderEmail: string;
+  mailgunApiKeySet: boolean;
+  mailgunSigningKeySet: boolean;
+  mailgunConfigured: boolean;
+  mailgunEventsWebhookUrl: string;
+  mailgunInboundWebhookUrl: string;
+  publicApiUrlConfigured: boolean;
   gmail: { connected: boolean; email?: string };
 }

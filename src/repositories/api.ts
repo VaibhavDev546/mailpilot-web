@@ -523,6 +523,7 @@ export function createApiRepository(): Repository {
         ]);
         return { ...settings, gmail: { connected: gmail.status === 'CONNECTED', email: gmail.emailAddress ?? undefined } };
       },
+      testMailgun: () => http<{ ok: true }>('/integrations/mailgun/test', { method: 'POST' }),
     },
   };
 }

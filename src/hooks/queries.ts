@@ -68,6 +68,7 @@ export const useMarkAllNotificationsRead = () => useApiMutation(() => api.notifi
 export const useUpdateSettings = () => useApiMutation((p: Parameters<typeof api.settings.update>[0]) => api.settings.update(p), ['settings']);
 export const useConnectGmail = () => useApiMutation(() => api.settings.connectGmail(), ['settings']);
 export const useDisconnectGmail = () => useApiMutation(() => api.settings.disconnectGmail(), ['settings']);
+export const useTestMailgun = () => useApiMutation(() => api.settings.testMailgun(), ['settings']);
 
 export type FollowUpResult = { lead: Lead; reminder: ReminderResult | 'cleared' };
 
