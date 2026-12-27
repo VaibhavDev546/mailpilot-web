@@ -8,11 +8,10 @@ export type WizardDraft = {
   subject: string;
   body: string;
   attachmentIds: string[];
-  mode: 'now' | 'schedule';
-  scheduledAt: string; // ISO or ''
+  batches: { id: string; name: string; leadIds: string[]; scheduledAt: string | null }[];
 };
 
-export const emptyDraft: WizardDraft = { name: '', leadIds: [], templateId: undefined, subject: '', body: '', attachmentIds: [], mode: 'now', scheduledAt: '' };
+export const emptyDraft: WizardDraft = { name: '', leadIds: [], templateId: undefined, subject: '', body: '', attachmentIds: [], batches: [] };
 
 type UiState = {
   leadSearch: string;

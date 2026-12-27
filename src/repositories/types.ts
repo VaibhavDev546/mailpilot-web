@@ -12,8 +12,7 @@ export type CampaignInput = {
   subject: string;
   body: string;
   attachmentIds: string[];
-  /** ISO string to schedule, or null to send as soon as the backend can. */
-  scheduledAt: string | null;
+  batches: { name: string; leadIds: string[]; scheduledAt: string | null }[];
 };
 export type CampaignAction = 'pause' | 'resume' | 'cancel';
 export type TemplateInput = { name: string; subject: string; body: string };

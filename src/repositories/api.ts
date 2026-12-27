@@ -38,7 +38,7 @@ type BackendCampaign = {
   status: string;
   templateId: string;
   template?: { id: string; name: string; subject?: string; body?: string };
-  scheduledAt: string | null;
+  batches?: { id: string; name: string; status: string; scheduledAt: string | null; recipients?: { leadId: string }[] }[];
   createdAt: string;
   attachments?: { id: string; name: string; mimeType: string; sizeBytes: number }[];
   counts?: Record<string, number>;
@@ -223,7 +223,7 @@ function campaignFromApi(c: BackendCampaign, template?: BackendTemplate): Campai
     body: template?.body ?? c.template?.body ?? '',
     attachmentIds: (c.attachments ?? []).map((a) => a.id),
     status: campaignStatusFromApi(c.status),
-    scheduledAt: c.scheduledAt,
+    batches: (c.batches ?? []).map((b) => ({ id: b.id, name: b.name, status: campaignStatusFromApi(b.status), scheduledAt: b.scheduledAt, leadIds: (b.recipients ?? []).map((r) => r.leadId) })),
     createdAt: c.createdAt,
     recipients,
     recipientCount,
@@ -398,7 +398,7 @@ export function createApiRepository(): Repository {
         return campaignFromApi(campaign, template);
       },
       create: async (input) => {
-        if (!input.scheduledAt) {
+        if (input.batches.some((b) => !b.scheduledAt || new Date(b.scheduledAt).getTime() <= Date.now())) {
           const settings = await http<BackendSettings>('/settings');
           if (settings.sendingProvider === 'MAILGUN') {
             if (!settings.mailgunConfigured) {
@@ -417,25 +417,17 @@ export function createApiRepository(): Repository {
           body: {
             name: input.name,
             templateId: template.id,
-            leadIds: input.leadIds,
+            batches: input.batches,
             documentIds: input.attachmentIds,
           },
         });
-        if (input.scheduledAt) {
-          const scheduled = await http<BackendCampaign>(`/campaigns/${encodeURIComponent(created.id)}/schedule`, {
-            method: 'POST',
-            body: { scheduledAt: input.scheduledAt },
-          });
-          return campaignFromApi(scheduled, template);
-        }
-        const started = await http<{ campaign: BackendCampaign }>(`/campaigns/${encodeURIComponent(created.id)}/send`, { method: 'POST' });
-        return campaignFromApi(started.campaign, template);
+        return campaignFromApi(created, template);
       },
       update: async (id, input) => {
         const template = await campaignTemplate(input);
         const updated = await http<BackendCampaign>(`/campaigns/${encodeURIComponent(id)}`, {
           method: 'PATCH',
-          body: { name: input.name, templateId: template.id, leadIds: input.leadIds, documentIds: input.attachmentIds },
+          body: { name: input.name, templateId: template.id, leadIds: input.leadIds, batches: input.batches, documentIds: input.attachmentIds },
         });
         return campaignFromApi(updated, template);
       },

@@ -58,10 +58,16 @@ export default function CampaignDetail() {
         </View>
         <View style={{ marginTop: 14, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
           <KeyValue k="Created" v={formatDate(c.createdAt)} />
-          <KeyValue k="Scheduled" v={c.scheduledAt ? formatDateTime(c.scheduledAt) : 'Send as soon as possible'} />
           <KeyValue k="Recipients" v={String(c.recipientCount ?? c.recipients.length)} />
           <KeyValue k="Subject" v={c.subject} />
         </View>
+      </Card>
+
+      <SectionTitle>Batches</SectionTitle>
+      <Card>
+        {c.batches.map((batch) => (
+          <ListRow key={batch.id} title={batch.name} subtitle={`${batch.leadIds.length} recipient(s) · ${batch.scheduledAt ? formatDateTime(batch.scheduledAt) : 'Send now'}`} right={<Badge label={cap(batch.status)} color={campaignStatusColor[batch.status]} />} />
+        ))}
       </Card>
 
       <Card style={{ flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 14, paddingHorizontal: 0 }}>

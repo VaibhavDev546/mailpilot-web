@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { ChangeEvent, ReactNode, useEffect, useState } from 'react';
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleProp,
   StyleSheet, Text, TextInput, TextInputProps, useWindowDimensions, View, ViewStyle,
@@ -179,7 +179,7 @@ export function FormInput<T extends FieldValues>({ control, name, label, error, 
   );
 }
 
-/** Text date input (YYYY-MM-DD or YYYY-MM-DD HH:mm) with quick-pick chips. No native picker dependency. */
+/** Date/time input with browser calendar controls and quick-pick chips. */
 export function DateField({ label, value, onChange, withTime = false, error }: { label: string; value: string; onChange: (iso: string) => void; withTime?: boolean; error?: string }) {
   const [text, setText] = useState(value ? toInput(value, withTime) : '');
   useEffect(() => {
@@ -193,20 +193,19 @@ export function DateField({ label, value, onChange, withTime = false, error }: {
     const d = fromInput(t);
     onChange(d ? d.toISOString() : '');
   };
+  const [datePart, timePart] = text.split(' ');
+  const changeParts = (date: string, time: string) => change(`${date}${time ? ` ${time}` : (withTime && date ? ' 09:00' : '')}`);
   const pick = (n: number) => change(toInput(inDays(n).toISOString(), withTime));
   return (
     <View style={{ marginBottom: 16 }}>
-      <Input
-        label={label}
-        value={text}
-        onChangeText={change}
-        placeholder={withTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="numbers-and-punctuation"
-        error={error ?? (invalid ? `Use ${withTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'}` : undefined)}
-        style={{ marginBottom: 0 }}
-      />
+      <Text style={st.label}>{label}</Text>
+      {withTime ? (
+        <View style={{ flexDirection: 'row', gap: 9 }}>
+          {Platform.OS === 'web' ? React.createElement('input', { type: 'date', value: datePart ?? '', onChange: (e: ChangeEvent<HTMLInputElement>) => changeParts(e.target.value, timePart ?? ''), 'aria-label': `${label} date`, style: { flex: 1, minWidth: 0, background: colors.card, border: `1px solid ${colors.borderStrong}`, borderRadius: 10, color: colors.text, padding: '12px 14px', fontSize: 15 } }) : <TextInput value={datePart ?? ''} onChangeText={(d) => changeParts(d, timePart ?? '')} placeholder="YYYY-MM-DD" style={[st.input, { flex: 1 }]} />}
+          {Platform.OS === 'web' ? React.createElement('input', { type: 'time', value: timePart ?? '', onChange: (e: ChangeEvent<HTMLInputElement>) => changeParts(datePart ?? '', e.target.value), 'aria-label': `${label} time`, style: { width: 145, background: colors.card, border: `1px solid ${colors.borderStrong}`, borderRadius: 10, color: colors.text, padding: '12px 14px', fontSize: 15 } }) : <TextInput value={timePart ?? ''} onChangeText={(t) => changeParts(datePart ?? '', t)} placeholder="HH:mm" style={[st.input, { width: 130 }]} />}
+        </View>
+      ) : <Input value={text} onChangeText={change} placeholder="YYYY-MM-DD" autoCapitalize="none" autoCorrect={false} keyboardType="numbers-and-punctuation" style={{ marginBottom: 0 }} />}
+      {!!(error ?? (invalid ? `Enter ${withTime ? 'a valid date and time' : 'a valid date'}.` : undefined)) && <Text style={st.err}>{error ?? `Enter ${withTime ? 'a valid date and time' : 'a valid date'}.`}</Text>}
       <View style={{ marginTop: 9 }}>
         <ChipRow>
           <Chip label="Tomorrow" onPress={() => pick(1)} />

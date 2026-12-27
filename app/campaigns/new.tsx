@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Banner, Button, Card, Checkbox, Chip, ChipRow, DateField, EmptyState, Input, KeyValue, ListRow, Screen, ScreenHeader, SectionTitle, columnStyle } from '@/components/ui';
 import { colors, fonts, TEMPLATE_VARIABLES } from '@/constants';
 import { useCampaign, useCreateCampaign, useDocuments, useLeads, useSettings, useTemplates, useUpdateCampaign, useUploadDocument } from '@/hooks/queries';
-import { useUi, WizardDraft } from '@/store/ui';
+import { emptyDraft, useUi, WizardDraft } from '@/store/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/utils/drafts';
 import { errMsg, formatDateTime, formatBytes } from '@/utils/format';
 import { buildVars, render, unresolved } from '@/utils/template';
@@ -16,8 +16,7 @@ const hint = { color: colors.faint, fontFamily: fonts.sans, fontSize: 12.5, line
 
 export default function NewCampaign() {
   const router = useRouter();
-  const { from } = useLocalSearchParams<{ from?: string }>();
-  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const { from, edit } = useLocalSearchParams<{ from?: string; edit?: string }>();
   const { draft, setDraft, resetDraft } = useUi();
   const leads = useLeads();
   const templates = useTemplates();
@@ -39,6 +38,7 @@ export default function NewCampaign() {
   const applied = useRef(false);
 
   useEffect(() => {
+    if (!from && !edit) resetDraft();
     if (!from) loadDraft<WizardDraft>('campaign').then((d) => d && setSaved(d)).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -47,7 +47,7 @@ export default function NewCampaign() {
     if (edit && editing.data && !applied.current) {
       applied.current = true;
       const c = editing.data;
-      setDraft({ name: c.name, leadIds: c.recipients.map((r) => r.leadId), templateId: c.templateId, subject: c.subject, body: c.body, attachmentIds: c.attachmentIds, mode: c.scheduledAt ? 'schedule' : 'now', scheduledAt: c.scheduledAt ?? '' });
+      setDraft({ name: c.name, leadIds: c.recipients.map((r) => r.leadId), templateId: c.templateId, subject: c.subject, body: c.body, attachmentIds: c.attachmentIds, batches: c.batches.map((b) => ({ id: b.id, name: b.name, leadIds: b.leadIds, scheduledAt: b.scheduledAt })) });
     }
   }, [edit, editing.data, setDraft]);
 
@@ -55,7 +55,7 @@ export default function NewCampaign() {
     if (from && source.data && !applied.current) {
       applied.current = true;
       const c = source.data;
-      setDraft({ name: `${c.name} (copy)`, leadIds: c.recipients.map((r) => r.leadId), templateId: c.templateId, subject: c.subject, body: c.body, attachmentIds: c.attachmentIds, mode: 'now', scheduledAt: '' });
+      setDraft({ name: `${c.name} (copy)`, leadIds: c.recipients.map((r) => r.leadId), templateId: c.templateId, subject: c.subject, body: c.body, attachmentIds: c.attachmentIds, batches: [] });
     }
   }, [from, source.data, setDraft]);
 
@@ -71,11 +71,12 @@ export default function NewCampaign() {
     if (s === 0) { if (!draft.name.trim()) return 'Enter a campaign name.'; if (draft.leadIds.length === 0) return 'Select at least one lead.'; }
     if (s === 1) { if (!draft.subject.trim()) return 'Enter a subject.'; if (!draft.body.trim()) return 'Enter a message body.'; }
     if (s === 3 && Object.keys(missing).length > 0) return 'Fill in every template value for all recipients before continuing.';
-    if (!edit && s === 4 && draft.mode === 'schedule') {
-      if (!draft.scheduledAt) return 'Enter a valid date and time.';
-      const scheduledAt = new Date(draft.scheduledAt).getTime();
-      if (!Number.isFinite(scheduledAt)) return 'Enter a valid date and time.';
-      if (scheduledAt <= Date.now() + 30_000) return 'Choose a time at least 30 seconds in the future.';
+    if (s === 4) {
+      const assignments = draft.batches.flatMap((b) => b.leadIds);
+      if (draft.batches.length === 0) return 'Add at least one batch.';
+      if (draft.batches.some((b) => b.leadIds.length === 0)) return 'Add at least one recipient to every batch or remove the empty batch.';
+      if (new Set(assignments).size !== assignments.length || selected.some((l) => !assignments.includes(l.id)) || assignments.some((id) => !draft.leadIds.includes(id))) return 'Assign every selected recipient to exactly one batch.';
+      if (draft.batches.some((b) => b.scheduledAt && (!Number.isFinite(new Date(b.scheduledAt).getTime()) || new Date(b.scheduledAt).getTime() <= Date.now() + 30_000))) return 'Choose a batch time at least 30 seconds in the future.';
     }
     return undefined;
   };
@@ -98,7 +99,7 @@ export default function NewCampaign() {
     try {
       const input = {
         name: draft.name.trim(), leadIds: draft.leadIds, templateId: draft.templateId, subject: draft.subject, body: draft.body,
-        attachmentIds: draft.attachmentIds, scheduledAt: draft.mode === 'schedule' ? new Date(draft.scheduledAt).toISOString() : null,
+        attachmentIds: draft.attachmentIds, batches: draft.batches.map((b) => ({ name: b.name, leadIds: b.leadIds, scheduledAt: b.scheduledAt })),
       };
       if (edit) {
         const c = await update.mutateAsync({ id: edit, input });
@@ -127,6 +128,12 @@ export default function NewCampaign() {
   }, [selected, draft.subject, draft.body, settings.data]);
   const limit = settings.data?.dailySendLimit;
 
+  useEffect(() => {
+    if (step === 4 && draft.batches.length === 0 && draft.leadIds.length > 0) {
+      setDraft({ batches: [{ id: `batch-${Date.now()}`, name: 'Batch 1', leadIds: [...draft.leadIds], scheduledAt: null }] });
+    }
+  }, [step, draft.batches.length, draft.leadIds, setDraft]);
+
   return (
     <Screen contentStyle={columnStyle}>
       <ScreenHeader
@@ -139,7 +146,7 @@ export default function NewCampaign() {
       )}
       {saved && !from && !edit && (
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
-          <Button small title="Restore draft" onPress={() => { setDraft(saved); setSaved(null); }} />
+          <Button small title="Restore draft" onPress={() => { setDraft({ ...emptyDraft, ...saved, batches: saved.batches ?? [] }); setSaved(null); }} />
           <Button small variant="secondary" title="Discard" onPress={() => { clearDraft('campaign').catch(() => {}); setSaved(null); }} />
         </View>
       )}
@@ -249,14 +256,29 @@ export default function NewCampaign() {
 
       {step === 4 && (
         <>
-          {!edit && <ChipRow>
-            <Chip label="Send now" active={draft.mode === 'now'} onPress={() => setDraft({ mode: 'now' })} />
-            <Chip label="Schedule" active={draft.mode === 'schedule'} onPress={() => setDraft({ mode: 'schedule' })} />
-          </ChipRow>}
-          <View style={{ height: 16 }} />
-          {!edit && draft.mode === 'schedule' && <DateField label="Send at" withTime value={draft.scheduledAt} onChange={(scheduledAt) => setDraft({ scheduledAt })} />}
-          {edit && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>Editing updates the campaign content and recipients. Its current delivery status and schedule stay unchanged.</Text>}
-          {!edit && draft.mode === 'now' && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>The backend starts this campaign immediately. Daily sending limits and provider throttling can delay some recipients. No sequence is needed.</Text>}
+          <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20, marginBottom: 14 }}>Split recipients into batches. Each batch can send now or use its own date and time.</Text>
+          {draft.batches.map((batch, batchIndex) => (
+            <Card key={batch.id} style={{ padding: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <Text style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 17, fontWeight: '700' }}>Batch {batchIndex + 1}</Text>
+                {draft.batches.length > 1 && <Button small variant="danger" title="Remove batch" onPress={() => setDraft({ batches: draft.batches.filter((b) => b.id !== batch.id) })} />}
+              </View>
+              <Input label="Batch name" value={batch.name} onChangeText={(name) => setDraft({ batches: draft.batches.map((b) => b.id === batch.id ? { ...b, name } : b) })} />
+              <ChipRow>
+                <Chip label="Send now" active={!batch.scheduledAt} onPress={() => setDraft({ batches: draft.batches.map((b) => b.id === batch.id ? { ...b, scheduledAt: null } : b) })} />
+                <Chip label="Schedule" active={!!batch.scheduledAt} onPress={() => setDraft({ batches: draft.batches.map((b) => b.id === batch.id ? { ...b, scheduledAt: b.scheduledAt ?? new Date(Date.now() + 60 * 60_000).toISOString() } : b) })} />
+              </ChipRow>
+              {!!batch.scheduledAt && <DateField label="Batch send date and time" withTime value={batch.scheduledAt} onChange={(scheduledAt) => setDraft({ batches: draft.batches.map((b) => b.id === batch.id ? { ...b, scheduledAt: scheduledAt || null } : b) })} />}
+              <SectionTitle right={<Text style={monoMeta}>{batch.leadIds.length} selected</Text>}>Recipients in this batch</SectionTitle>
+              {selected.map((l) => (
+                <ListRow key={`${batch.id}:${l.id}`} title={l.recruiterName} subtitle={l.email} onPress={() => setDraft({ batches: draft.batches.map((b) => b.id === batch.id
+                  ? { ...b, leadIds: toggle(b.leadIds, l.id) }
+                  : { ...b, leadIds: b.leadIds.filter((leadId) => leadId !== l.id) }) })} right={<Checkbox checked={batch.leadIds.includes(l.id)} />} />
+              ))}
+            </Card>
+          ))}
+          <Button title="Add batch" variant="secondary" disabled={draft.batches.length >= 50} onPress={() => setDraft({ batches: [...draft.batches, { id: `batch-${Date.now()}`, name: `Batch ${draft.batches.length + 1}`, leadIds: [], scheduledAt: null }] })} />
+          <Text style={hint}>Assign each selected recipient to exactly one batch. Scheduled batches start at their selected local date and time, subject to your sending window and daily limit.</Text>
         </>
       )}
 
@@ -270,9 +292,9 @@ export default function NewCampaign() {
             <KeyValue k="Recipients" v={String(draft.leadIds.length)} />
             <KeyValue k="Subject" v={draft.subject} />
             <KeyValue k="Attachments" v={String(draft.attachmentIds.length)} />
-            <KeyValue k="Delivery" v={draft.mode === 'now' ? 'Send now' : formatDateTime(draft.scheduledAt)} />
+            <KeyValue k="Batches" v={draft.batches.map((b) => `${b.name}: ${b.leadIds.length} · ${b.scheduledAt ? formatDateTime(b.scheduledAt) : 'Send now'}`).join(' | ')} />
           </Card>
-          <Button title={edit ? 'Save campaign' : draft.mode === 'now' ? 'Confirm and send' : 'Confirm and schedule'} onPress={submit} loading={create.isPending || update.isPending} style={{ alignSelf: 'flex-start', minWidth: 240 }} />
+          <Button title={edit ? 'Save batches' : 'Create campaign and batches'} onPress={submit} loading={create.isPending || update.isPending} style={{ alignSelf: 'flex-start', minWidth: 240 }} />
           <Text style={hint}>Nothing is shown as sent until the API confirms it.</Text>
         </>
       )}

@@ -61,7 +61,7 @@ export interface Campaign {
   body: string;
   attachmentIds: string[];
   status: CampaignStatus;
-  scheduledAt?: string | null;
+  batches: { id: string; name: string; status: CampaignStatus; scheduledAt: string | null; leadIds: string[] }[];
   createdAt: string;
   recipients: CampaignRecipient[];
   recipientCount?: number;

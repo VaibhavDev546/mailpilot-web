@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { Badge, Card, EmptyState, ErrorState, Fab, Loading, ScreenHeader, st } from '@/components/ui';
 import { campaignStatusColor, colors, fonts } from '@/constants';
 import { useCampaigns } from '@/hooks/queries';
-import { cap, errMsg, formatDate, formatDateTime } from '@/utils/format';
+import { cap, errMsg, formatDate } from '@/utils/format';
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
@@ -47,9 +47,9 @@ export default function CampaignsTab() {
                 <Metric label="Sent" value={c.stats.sent} />
                 <Metric label="Bounced" value={c.stats.bounced} />
                 <Metric label="Replied" value={c.stats.replied} />
-                {!!c.scheduledAt && (
+                {c.batches.some((b) => b.scheduledAt) && (
                   <Text style={{ marginLeft: 'auto', color: colors.muted, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.5 }} numberOfLines={1}>
-                    FOR {formatDateTime(c.scheduledAt).toUpperCase()}
+                    {c.batches.filter((b) => b.scheduledAt).length} SCHEDULED BATCH{c.batches.filter((b) => b.scheduledAt).length === 1 ? '' : 'ES'}
                   </Text>
                 )}
               </View>
