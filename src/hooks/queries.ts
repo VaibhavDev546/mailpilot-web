@@ -40,6 +40,8 @@ export const useImportLeads = () => useApiMutation((l: LeadInput[]) => api.leads
 
 // Campaigns
 export const useCreateCampaign = () => useApiMutation((i: CampaignInput) => api.campaigns.create(i), ['campaigns']);
+export const useUpdateCampaign = () => useApiMutation((a: { id: string; input: CampaignInput }) => api.campaigns.update(a.id, a.input), ['campaigns']);
+export const useDeleteCampaign = () => useApiMutation((id: string) => api.campaigns.remove(id), ['campaigns']);
 export const useCampaignAction = () => useApiMutation((a: { id: string; action: CampaignAction }) => api.campaigns.act(a.id, a.action), ['campaigns']);
 
 // Templates

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Banner, Button, Card, Checkbox, Chip, ChipRow, DateField, EmptyState, Input, KeyValue, ListRow, Screen, ScreenHeader, SectionTitle, columnStyle } from '@/components/ui';
 import { colors, fonts, TEMPLATE_VARIABLES } from '@/constants';
-import { useCampaign, useCreateCampaign, useDocuments, useLeads, useSettings, useTemplates } from '@/hooks/queries';
+import { useCampaign, useCreateCampaign, useDocuments, useLeads, useSettings, useTemplates, useUpdateCampaign, useUploadDocument } from '@/hooks/queries';
 import { useUi, WizardDraft } from '@/store/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/utils/drafts';
 import { errMsg, formatDateTime, formatBytes } from '@/utils/format';
@@ -17,13 +17,17 @@ const hint = { color: colors.faint, fontFamily: fonts.sans, fontSize: 12.5, line
 export default function NewCampaign() {
   const router = useRouter();
   const { from } = useLocalSearchParams<{ from?: string }>();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
   const { draft, setDraft, resetDraft } = useUi();
   const leads = useLeads();
   const templates = useTemplates();
   const docs = useDocuments();
   const settings = useSettings();
   const source = useCampaign(from);
+  const editing = useCampaign(edit);
   const create = useCreateCampaign();
+  const update = useUpdateCampaign();
+  const upload = useUploadDocument();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string>();
   const [note, setNote] = useState<string>();
@@ -31,13 +35,21 @@ export default function NewCampaign() {
   const [focus, setFocus] = useState<'subject' | 'body'>('body');
   const [idx, setIdx] = useState(0);
   const [search, setSearch] = useState('');
+  const [templatePicker, setTemplatePicker] = useState(false);
   const applied = useRef(false);
 
   useEffect(() => {
-    resetDraft();
     if (!from) loadDraft<WizardDraft>('campaign').then((d) => d && setSaved(d)).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (edit && editing.data && !applied.current) {
+      applied.current = true;
+      const c = editing.data;
+      setDraft({ name: c.name, leadIds: c.recipients.map((r) => r.leadId), templateId: c.templateId, subject: c.subject, body: c.body, attachmentIds: c.attachmentIds, mode: c.scheduledAt ? 'schedule' : 'now', scheduledAt: c.scheduledAt ?? '' });
+    }
+  }, [edit, editing.data, setDraft]);
 
   useEffect(() => {
     if (from && source.data && !applied.current) {
@@ -59,7 +71,7 @@ export default function NewCampaign() {
     if (s === 0) { if (!draft.name.trim()) return 'Enter a campaign name.'; if (draft.leadIds.length === 0) return 'Select at least one lead.'; }
     if (s === 1) { if (!draft.subject.trim()) return 'Enter a subject.'; if (!draft.body.trim()) return 'Enter a message body.'; }
     if (s === 3 && Object.keys(missing).length > 0) return 'Fill in every template value for all recipients before continuing.';
-    if (s === 4 && draft.mode === 'schedule') {
+    if (!edit && s === 4 && draft.mode === 'schedule') {
       if (!draft.scheduledAt) return 'Enter a valid date and time.';
       const scheduledAt = new Date(draft.scheduledAt).getTime();
       if (!Number.isFinite(scheduledAt)) return 'Enter a valid date and time.';
@@ -84,13 +96,21 @@ export default function NewCampaign() {
     for (let s = 0; s <= 4; s++) { const e = validate(s); if (e) { setError(e); setStep(s); return; } }
     setError(undefined);
     try {
-      const c = await create.mutateAsync({
+      const input = {
         name: draft.name.trim(), leadIds: draft.leadIds, templateId: draft.templateId, subject: draft.subject, body: draft.body,
         attachmentIds: draft.attachmentIds, scheduledAt: draft.mode === 'schedule' ? new Date(draft.scheduledAt).toISOString() : null,
-      });
-      await clearDraft('campaign').catch(() => {});
-      resetDraft();
-      router.replace(`/campaigns/${c.id}`);
+      };
+      if (edit) {
+        const c = await update.mutateAsync({ id: edit, input });
+        await clearDraft('campaign').catch(() => {});
+        resetDraft();
+        router.replace(`/campaigns/${c.id}`);
+      } else {
+        const c = await create.mutateAsync(input);
+        await clearDraft('campaign').catch(() => {});
+        resetDraft();
+        router.replace(`/campaigns/${c.id}`);
+      }
     } catch (e) { setError(errMsg(e)); }
   };
 
@@ -111,13 +131,13 @@ export default function NewCampaign() {
     <Screen contentStyle={columnStyle}>
       <ScreenHeader
         eyebrow="Campaign wizard"
-        title="New campaign"
+        title={edit ? 'Edit campaign' : 'New campaign'}
         subtitle="Pick leads, write once, review every personalized copy before it goes out."
       />
-      {saved && !from && (
+      {saved && !from && !edit && (
         <Banner tone="info" text="You have an unfinished campaign draft on this device." />
       )}
-      {saved && !from && (
+      {saved && !from && !edit && (
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
           <Button small title="Restore draft" onPress={() => { setDraft(saved); setSaved(null); }} />
           <Button small variant="secondary" title="Discard" onPress={() => { clearDraft('campaign').catch(() => {}); setSaved(null); }} />
@@ -156,10 +176,19 @@ export default function NewCampaign() {
       {step === 1 && (
         <>
           <Text style={{ color: colors.muted, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Template</Text>
-          <ChipRow>
-            <Chip label="Write my own" active={!draft.templateId} onPress={() => applyTemplate(undefined)} />
-            {(templates.data ?? []).map((t) => <Chip key={t.id} label={t.name} active={draft.templateId === t.id} onPress={() => applyTemplate(t.id)} />)}
-          </ChipRow>
+          <Button variant="secondary" title={templates.data?.find((t) => t.id === draft.templateId)?.name ?? 'Choose a template'} onPress={() => setTemplatePicker(true)} />
+          <Modal visible={templatePicker} transparent animationType="fade" onRequestClose={() => setTemplatePicker(false)}>
+            <Pressable onPress={() => setTemplatePicker(false)} style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: 24 }}>
+              <Pressable onPress={(e) => e.stopPropagation()} style={{ backgroundColor: colors.card, borderRadius: 16, padding: 18, maxHeight: '75%' }}>
+                <Text style={{ color: colors.text, fontFamily: fonts.sans, fontSize: 18, fontWeight: '700', marginBottom: 12 }}>Choose template</Text>
+                <ScrollView>
+                  <ListRow title="Write my own" onPress={() => { applyTemplate(undefined); setTemplatePicker(false); }} />
+                  {(templates.data ?? []).map((t) => <ListRow key={t.id} title={t.name} subtitle={t.subject} onPress={() => { applyTemplate(t.id); setTemplatePicker(false); }} />)}
+                </ScrollView>
+                <Button title="Close" variant="secondary" onPress={() => setTemplatePicker(false)} style={{ marginTop: 10 }} />
+              </Pressable>
+            </Pressable>
+          </Modal>
           {(templates.data ?? []).length === 0 && !templates.isLoading && <Text style={hint}>No templates yet. Create some under More → Templates.</Text>}
           <View style={{ height: 16 }} />
           <Input label="Subject" value={draft.subject} onChangeText={(subject) => setDraft({ subject })} onFocus={() => setFocus('subject')} />
@@ -172,8 +201,19 @@ export default function NewCampaign() {
 
       {step === 2 && (
         <>
+          <View style={{ marginBottom: 12 }}><Button title="Upload document" variant="secondary" loading={upload.isPending} onPress={async () => {
+            try {
+              const picker = await import('expo-document-picker');
+              const result = await picker.getDocumentAsync({ type: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'], copyToCacheDirectory: true });
+              if (!result.canceled) {
+                const file = result.assets[0];
+                const uploaded = await upload.mutateAsync({ uri: file.uri, name: file.name, mimeType: file.mimeType ?? 'application/octet-stream', size: file.size });
+                setDraft({ attachmentIds: [...new Set([...draft.attachmentIds, uploaded.id])] });
+              }
+            } catch (e) { setError(errMsg(e)); }
+          }} /></View>
           {docs.isLoading ? <Text style={{ color: colors.muted }}>Loading documents…</Text> : docs.isError ? <Banner tone="error" text={errMsg(docs.error)} /> : (docs.data ?? []).length === 0 ? (
-            <EmptyState title="No documents uploaded" text="Upload a resume or cover letter, or continue without attachments." actionLabel="Open documents" onAction={() => router.push('/documents')} />
+            <EmptyState title="No documents uploaded" text="Upload a resume or cover letter, or continue without attachments." />
           ) : (
             <Card>
               {docs.data!.map((d) => (
@@ -209,13 +249,14 @@ export default function NewCampaign() {
 
       {step === 4 && (
         <>
-          <ChipRow>
+          {!edit && <ChipRow>
             <Chip label="Send now" active={draft.mode === 'now'} onPress={() => setDraft({ mode: 'now' })} />
             <Chip label="Schedule" active={draft.mode === 'schedule'} onPress={() => setDraft({ mode: 'schedule' })} />
-          </ChipRow>
+          </ChipRow>}
           <View style={{ height: 16 }} />
-          {draft.mode === 'schedule' && <DateField label="Send at" withTime value={draft.scheduledAt} onChange={(scheduledAt) => setDraft({ scheduledAt })} />}
-          {draft.mode === 'now' && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>The backend starts this campaign immediately. Daily sending limits and provider throttling can delay some recipients. No sequence is needed.</Text>}
+          {!edit && draft.mode === 'schedule' && <DateField label="Send at" withTime value={draft.scheduledAt} onChange={(scheduledAt) => setDraft({ scheduledAt })} />}
+          {edit && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>Editing updates the campaign content and recipients. Its current delivery status and schedule stay unchanged.</Text>}
+          {!edit && draft.mode === 'now' && <Text style={{ color: colors.muted, fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20 }}>The backend starts this campaign immediately. Daily sending limits and provider throttling can delay some recipients. No sequence is needed.</Text>}
         </>
       )}
 
@@ -231,7 +272,7 @@ export default function NewCampaign() {
             <KeyValue k="Attachments" v={String(draft.attachmentIds.length)} />
             <KeyValue k="Delivery" v={draft.mode === 'now' ? 'Send now' : formatDateTime(draft.scheduledAt)} />
           </Card>
-          <Button title={draft.mode === 'now' ? 'Confirm and send' : 'Confirm and schedule'} onPress={submit} loading={create.isPending} style={{ alignSelf: 'flex-start', minWidth: 240 }} />
+          <Button title={edit ? 'Save campaign' : draft.mode === 'now' ? 'Confirm and send' : 'Confirm and schedule'} onPress={submit} loading={create.isPending || update.isPending} style={{ alignSelf: 'flex-start', minWidth: 240 }} />
           <Text style={hint}>Nothing is shown as sent until the API confirms it.</Text>
         </>
       )}

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Copy } from 'lucide-react-native';
+import { Copy, Pencil, Trash2 } from 'lucide-react-native';
 import { Badge, Banner, Button, Card, ErrorState, KeyValue, ListRow, Loading, Screen, SectionTitle, StatCard, columnStyle } from '@/components/ui';
 import { campaignStatusColor, colors, fonts } from '@/constants';
-import { useCampaign, useCampaignAction, useLeads, useMessages } from '@/hooks/queries';
+import { useCampaign, useCampaignAction, useDeleteCampaign, useLeads, useMessages } from '@/hooks/queries';
 import type { RecipientStatus } from '@/types';
 import { cap, errMsg, formatDate, formatDateTime } from '@/utils/format';
 
@@ -20,6 +20,7 @@ export default function CampaignDetail() {
   const leads = useLeads();
   const msgs = useMessages();
   const act = useCampaignAction();
+  const del = useDeleteCampaign();
   const [err, setErr] = useState<string>();
 
   if (q.isLoading) return <Loading />;
@@ -36,6 +37,13 @@ export default function CampaignDetail() {
   };
   const cancel = () => Alert.alert('Cancel campaign?', 'Emails not yet sent will not be sent.', [
     { text: 'Keep', style: 'cancel' }, { text: 'Cancel campaign', style: 'destructive', onPress: () => run('cancel') },
+  ]);
+  const remove = () => Alert.alert('Delete campaign permanently?', 'Campaign details and unsent recipient records will be deleted. Email history is retained.', [
+    { text: 'Keep', style: 'cancel' },
+    { text: 'Delete campaign', style: 'destructive', onPress: async () => {
+      setErr(undefined);
+      try { await del.mutateAsync(c.id); router.replace('/(tabs)/campaigns'); } catch (e) { setErr(errMsg(e)); }
+    } },
   ]);
 
   return (
@@ -63,10 +71,12 @@ export default function CampaignDetail() {
       </Card>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {['draft', 'scheduled'].includes(c.status) && <Button small variant="secondary" title="Edit" icon={<Pencil size={14} color={colors.ink} />} onPress={() => router.push(`/campaigns/new?edit=${c.id}`)} />}
         {canPause && <Button small variant="secondary" title="Pause" onPress={() => run('pause')} loading={act.isPending} />}
         {c.status === 'paused' && <Button small title="Resume" onPress={() => run('resume')} loading={act.isPending} />}
         {canCancel && <Button small variant="danger" title="Cancel" onPress={cancel} disabled={act.isPending} />}
         <Button small variant="secondary" title="Duplicate" icon={<Copy size={14} color={colors.ink} />} onPress={() => router.push(`/campaigns/new?from=${c.id}`)} />
+        <Button small variant="danger" title="Delete" icon={<Trash2 size={14} color="#FFFDF8" />} onPress={remove} disabled={del.isPending || c.status === 'sending'} />
       </View>
 
       <SectionTitle>Recipients</SectionTitle>

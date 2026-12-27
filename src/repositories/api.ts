@@ -431,6 +431,15 @@ export function createApiRepository(): Repository {
         const started = await http<{ campaign: BackendCampaign }>(`/campaigns/${encodeURIComponent(created.id)}/send`, { method: 'POST' });
         return campaignFromApi(started.campaign, template);
       },
+      update: async (id, input) => {
+        const template = await campaignTemplate(input);
+        const updated = await http<BackendCampaign>(`/campaigns/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: { name: input.name, templateId: template.id, leadIds: input.leadIds, documentIds: input.attachmentIds },
+        });
+        return campaignFromApi(updated, template);
+      },
+      remove: async (id) => http<void>(`/campaigns/${encodeURIComponent(id)}`, { method: 'DELETE' }),
       act: async (id, action) => {
         const campaign = await http<BackendCampaign>(`/campaigns/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
         const template = await http<BackendTemplate>(`/templates/${encodeURIComponent(campaign.templateId)}`);

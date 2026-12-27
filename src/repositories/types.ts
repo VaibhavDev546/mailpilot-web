@@ -45,6 +45,8 @@ export interface Repository {
     list(): Promise<Campaign[]>;
     get(id: string): Promise<Campaign>;
     create(input: CampaignInput): Promise<Campaign>;
+    update(id: string, input: CampaignInput): Promise<Campaign>;
+    remove(id: string): Promise<void>;
     act(id: string, action: CampaignAction): Promise<Campaign>;
   };
   templates: {
